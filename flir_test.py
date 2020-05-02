@@ -269,9 +269,9 @@ def parse_raw_data(
     height = int.from_bytes(stream.read(2), 'little')
     
     stream.seek(offset + 2*16)
-    data_format = stream.read(4)
-    #print(width, height, type)
-    stream.seek(offset + 2*16)
+    # data_format = stream.read(4)  # TODO Use format to support different FLIRs
+    # print(width, height, type)
+    # stream.seek(offset + 2*16)
 
     # Read the bytes with the raw thermal data
     thermal_bytes = stream.read(length)
@@ -280,8 +280,8 @@ def parse_raw_data(
     thermal_np = np.array(thermal_img)
     
     # Check shape
-    if thermal_np.shape != [height, width]:
-        ValueError("Invalid FLIR: metadata's width and height don't match thermal data's actual width and height")
+    if thermal_np.shape != (height, width):
+        raise ValueError(f"Invalid FLIR: metadata's width and height don't match thermal data's actual width and height ({thermal_np.shape} vs ({height}, {width})")
     
     # FLIR PNG data is in the wrong byte order, fix that
     fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00ff) << 8))
