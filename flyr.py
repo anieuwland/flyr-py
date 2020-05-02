@@ -21,9 +21,7 @@ chunk_skip_bytes_count = 1
 chunk_num_bytes_count = 1
 chunk_tot_bytes_count = 1
 chunk_partial_metadata_length = (
-    chunk_app1_bytes_count
-    + chunk_length_bytes_count
-    + chunk_magic_bytes_count
+    chunk_app1_bytes_count + chunk_length_bytes_count + chunk_magic_bytes_count
 )
 chunk_metadata_length = (
     chunk_partial_metadata_length
@@ -38,7 +36,7 @@ def unpack_flir(stream: BinaryIO):
     flir_records = parse_flir_app1(flir_app1_stream)
     thermal = parse_thermal(flir_app1_stream, flir_records)
     print(thermal)
-    
+
 
 def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
     """ Extracts the FLIR APP1 bytes.
@@ -68,35 +66,35 @@ def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
     magic_bytes = stream.read(2)
     if False:  # TODO check whether image is a correct jpeg
         raise ValueError("Invalid FLIR: given file is not a jpeg")
-    
+
     chunks_count: Optional[int] = None
     chunks: Dict[int, bytes] = {}
     while True:
         b = stream.read(1)
         if not b == segment_sep:
-            continue   
-        
+            continue
+
         parsed_chunk = parse_flir_chunk(stream, chunks_count)
         if not parsed_chunk:
             continue
-    
+
         chunks_count, chunk_num, chunk = parsed_chunk
         chunk_exists = chunks.get(chunk_num, None) is not None
-        if chunk_exists: 
+        if chunk_exists:
             raise ValueError("Invalid FLIR: duplicate chunk number")
         chunks[chunk_num] = chunk
-        
+
         # Encountered all chunks, break out of loop to process found metadata
         if chunk_num == chunks_count:
             break
-    
+
     if chunks_count is None:
         raise ValueError("Invalid FLIR: no metadata encountered")
-        
+
     flir_app1_bytes = b""
     for chunk_num in range(chunks_count + 1):
         flir_app1_bytes += chunks[chunk_num]
-        
+
     flir_app1_stream = BytesIO(flir_app1_bytes)
     flir_app1_stream.seek(0)
     return flir_app1_stream
@@ -109,58 +107,57 @@ def parse_flir_chunk(
     #
     #     \xff\xe1<length: 2 bytes>FLIR\x00\x01<chunk nr: 1 byte><chunk count: 1 byte>
     #     \xff\xe1\xff\xfeFLIR\x00\x01\x01\x0b
-    #     
+    #
     # Meaning: Exif APP1, 65534 long, FLIR chunk 1 out of 12
     marker = stream.read(chunk_app1_bytes_count)
     length = int.from_bytes(stream.read(chunk_length_bytes_count), "big")
     length -= chunk_metadata_length
     magic_flir = stream.read(chunk_magic_bytes_count)
-    
+
     if not (marker == app1_marker and magic_flir == magic_flir_def):
         # Seek back to just after byte b and continue searching for chunks
         stream.seek(-chunk_partial_metadata_length, 1)
         return None
 
     stream.seek(1, 1)  # skip 1 byte, unsure what it is for
-        
+
     chunk_num = int.from_bytes(stream.read(chunk_num_bytes_count), "big")
     chunks_tot = int.from_bytes(stream.read(chunk_tot_bytes_count), "big")
-    
+
     # Remember total chunks to verify metadata consistency
     if not chunks_count:
         chunks_count = chunks_tot
-    
-    if (  # Check whether chunk metadata is consistent 
-        not chunks_tot 
+
+    if (  # Check whether chunk metadata is consistent
+        not chunks_tot
         or chunk_num < 0
-        or chunk_num > chunks_tot 
+        or chunk_num > chunks_tot
         or chunks_tot != chunks_count
     ):
         raise ValueError("Invalid FLIR: inconsistent total chunks")
-        
-    # FIXME There is  calculation error somewhere which causes length to be 
-    #       1 too small. So far it manually adding 1 seems sufficient to 
+
+    # FIXME There is  calculation error somewhere which causes length to be
+    #       1 too small. So far it manually adding 1 seems sufficient to
     #       correct for it, but it's not the right way.
     #       Fix by figuring out what causes the off by 1 error.
     return chunks_tot, chunk_num, stream.read(length + 1)
 
 
 def parse_thermal(
-    stream: BinaryIO,
-    records: Dict[int, Tuple[int, int, int, int]]
+    stream: BinaryIO, records: Dict[int, Tuple[int, int, int, int]]
 ) -> Array[float, ..., ...]:
     # FIXME Support formats other than subtype == PNG
     RECORD_IDX_RAW_DATA = 1
     RECORD_IDX_CAMERA_INFO = 32
-    
+
     raw_data_md = records[RECORD_IDX_RAW_DATA]
     camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
     camera_info = parse_camera_info(stream, camera_info_md)
-    
+
     return raw2temp(raw_data, **camera_info)
-    
-    
+
+
 def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
     # 0x00 - string[4] file format ID = "FFF\0"
     # 0x04 - string[16] file creator: seen "\0","MTX IR\0","CAMCTRL\0"
@@ -172,17 +169,17 @@ def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
     # 0x28 - int16u[7] spares
     # 0x34 - int32u[2] reserved
     # 0x3c - int32u checksum
-    
+
     # 1. Read 0x40 bytes and verify that its contents equals AFF\0 or FFF\0
     file_format_id = stream.read(4)  # TODO the check
 
     # 2. Read FLIR record directory metadata (ref 3)
     stream.seek(16, 1)
-    file_format_version = int.from_bytes(stream.read(4), 'big')
-    record_dir_offset = int.from_bytes(stream.read(4), 'big')
-    record_dir_entries_count = int.from_bytes(stream.read(4), 'big')
+    file_format_version = int.from_bytes(stream.read(4), "big")
+    record_dir_offset = int.from_bytes(stream.read(4), "big")
+    record_dir_entries_count = int.from_bytes(stream.read(4), "big")
     stream.seek(28, 1)
-    checksum = int.from_bytes(stream.read(4), 'big')
+    checksum = int.from_bytes(stream.read(4), "big")
 
     # 3. Read record directory (which is a FLIR record entry repeated
     # `record_dir_entries_count` times)
@@ -191,19 +188,19 @@ def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
 
     # First parse the record metadata
     record_details: Dict[int, Tuple[int, int, int, int]] = {}
-    for record_nr in range(record_dir_entries_count): 
+    for record_nr in range(record_dir_entries_count):
         record_dir_stream.seek(0)
         details = parse_flir_record_metadata(stream, record_nr)
         if details:
             record_details[details[1]] = details
-    
+
     # Then parse the actual records
     # for (entry_idx, type, offset, length) in record_details:
     #     parse_record = record_parsers[type]
     #     stream.seek(offset)
     #     record = BytesIO(stream.read(length + 36))  # + 36 needed to find end
     #     parse_record(record, offset, length)
-        
+
     return record_details
 
 
@@ -222,20 +219,20 @@ def parse_flir_record_metadata(
     # 0x1c - int32u checksum: 0 for no checksum
     entry = 32 * record_nr
     stream.seek(entry)
-    record_type = int.from_bytes(stream.read(2), 'big')
+    record_type = int.from_bytes(stream.read(2), "big")
     if record_type < 1:
         return None
 
     # TODO convert unnecessary reads to seeks
-    record_subtype = int.from_bytes(stream.read(2), 'big')
-    record_version = int.from_bytes(stream.read(4), 'big')
-    index_id = int.from_bytes(stream.read(4), 'big')
-    record_offset = int.from_bytes(stream.read(4), 'big')
-    record_length = int.from_bytes(stream.read(4), 'big')
-    parent = int.from_bytes(stream.read(4), 'big')
-    object_numer = int.from_bytes(stream.read(4), 'big')
-    checksum = int.from_bytes(stream.read(4), 'big')
-    
+    record_subtype = int.from_bytes(stream.read(2), "big")
+    record_version = int.from_bytes(stream.read(4), "big")
+    index_id = int.from_bytes(stream.read(4), "big")
+    record_offset = int.from_bytes(stream.read(4), "big")
+    record_length = int.from_bytes(stream.read(4), "big")
+    parent = int.from_bytes(stream.read(4), "big")
+    object_numer = int.from_bytes(stream.read(4), "big")
+    checksum = int.from_bytes(stream.read(4), "big")
+
     return (entry, record_type, record_offset, record_length)
 
 
@@ -249,12 +246,12 @@ def parse_raw_data(
     (entry_idx, _, offset, length) = metadata
     stream.seek(offset)
     # ImageFile.LOAD_TRUNCATED_IMAGES = True
-    
+
     stream.seek(2, 1)  # Skip first two bytes
-    width = int.from_bytes(stream.read(2), 'little')
-    height = int.from_bytes(stream.read(2), 'little')
-    
-    stream.seek(offset + 2*16)
+    width = int.from_bytes(stream.read(2), "little")
+    height = int.from_bytes(stream.read(2), "little")
+
+    stream.seek(offset + 2 * 16)
     # data_format = stream.read(4)  # TODO Use format to support different FLIRs
     # print(width, height, type)
     # stream.seek(offset + 2*16)
@@ -264,15 +261,17 @@ def parse_raw_data(
     thermal_stream = BytesIO(thermal_bytes)
     thermal_img = Image.open(thermal_stream)
     thermal_np = np.array(thermal_img)
-    
+
     # Check shape
     if thermal_np.shape != (height, width):
-        raise ValueError(f"Invalid FLIR: metadata's width and height don't match thermal data's actual width and height ({thermal_np.shape} vs ({height}, {width})")
-    
+        raise ValueError(
+            f"Invalid FLIR: metadata's width and height don't match thermal data's actual width and height ({thermal_np.shape} vs ({height}, {width})"
+        )
+
     # FLIR PNG data is in the wrong byte order, fix that
-    fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00ff) << 8))
+    fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00FF) << 8))
     thermal_np = fix_byte_order(thermal_np)
-    
+
     return width, height, thermal_np
 
 
@@ -289,25 +288,26 @@ def parse_camera_info(
     atmos_temp = stream.read(4)
     ir_window_temp = stream.read(4)
     ir_window_transm = stream.read(4)
-    
+
     stream.seek(offset + 60)
     rel_humidity = stream.read(4)
-    
+
     stream.seek(offset + 88)
     planck_r1 = stream.read(4)
     planck_b = stream.read(4)
     planck_f = stream.read(4)
-    
+
     stream.seek(offset + 776)
     planck_o = stream.read(4)
     planck_r2 = stream.read(4)
-    
+
     import struct
-    float_from_bytes = lambda v: struct.unpack('f', v)[0]
-    
+
+    float_from_bytes = lambda v: struct.unpack("f", v)[0]
+
     refl_app_temp_float = float_from_bytes(refl_app_temp)
-    
-    #return {
+
+    # return {
     #    'E': 1.0, #float_from_bytes(emissivity),
     #    'OD': 10.0, #float_from_bytes(object_distance),
     #    'RTemp': -0.0, #refl_app_temp_float - refl_app_temp_float,
@@ -320,21 +320,21 @@ def parse_camera_info(
     #    'PF': 1, #float_from_bytes(planck_f),
     #    'PO': -4272, #struct.unpack('i', planck_o)[0],
     #    'PR2': 0.014428768, #float_from_bytes(planck_r2),
-    #}
+    # }
 
     return {
-        'E': float_from_bytes(emissivity),
-        'OD': float_from_bytes(object_distance),
-        'RTemp': refl_app_temp_float - refl_app_temp_float,
-        'ATemp': float_from_bytes(atmos_temp) - refl_app_temp_float,
-        'IRWTemp': float_from_bytes(ir_window_temp) - refl_app_temp_float,
-        'IRT': float_from_bytes(ir_window_transm),
-        'RH': float_from_bytes(rel_humidity) * 100,
-        'PR1': float_from_bytes(planck_r1),
-        'PB': float_from_bytes(planck_b),
-        'PF': float_from_bytes(planck_f),
-        'PO': struct.unpack('i', planck_o)[0],
-        'PR2': float_from_bytes(planck_r2),
+        "E": float_from_bytes(emissivity),
+        "OD": float_from_bytes(object_distance),
+        "RTemp": refl_app_temp_float - refl_app_temp_float,
+        "ATemp": float_from_bytes(atmos_temp) - refl_app_temp_float,
+        "IRWTemp": float_from_bytes(ir_window_temp) - refl_app_temp_float,
+        "IRT": float_from_bytes(ir_window_transm),
+        "RH": float_from_bytes(rel_humidity) * 100,
+        "PR1": float_from_bytes(planck_r1),
+        "PB": float_from_bytes(planck_b),
+        "PF": float_from_bytes(planck_f),
+        "PO": struct.unpack("i", planck_o)[0],
+        "PR2": float_from_bytes(planck_r2),
     }
 
 
@@ -415,6 +415,6 @@ if __name__ == "__main__":
     file_path = "/home/anieuwland/Afbeeldingen/FLIR9139.jpg"
     if len(sys.argv) > 1:
         file_path = sys.argv[1]
-        
-    with open(file_path, 'rb') as flirh:
+
+    with open(file_path, "rb") as flirh:
         unpack_flir(flirh)
