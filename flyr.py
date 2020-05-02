@@ -2,7 +2,7 @@ import sys
 
 from io import BytesIO
 from nptyping import Array
-from typing import Dict, List, Optional, BinaryIO, Any, Tuple
+from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
 from math import sqrt, exp
 
 import numpy as np
@@ -101,7 +101,7 @@ def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
 
 
 def parse_flir_chunk(
-    stream: BinaryIO, chunks_count: int
+    stream: BinaryIO, chunks_count: Optional[int]
 ) -> Optional[Tuple[int, int, bytes]]:
     # Parse the chunk header. Headers are as follows (definition with example):
     #
@@ -277,7 +277,7 @@ def parse_raw_data(
 
 def parse_camera_info(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
-) -> Tuple[int, int, float, float, float, int, float, float, float, int, int, float]:
+) -> Dict[str, Union[int, float]]:
     (entry_idx, _, offset, length) = metadata
     stream.seek(offset + 32)
     stream.seek(offset + 32)
