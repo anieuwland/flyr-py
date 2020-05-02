@@ -6,8 +6,6 @@
 #    bs = flirh.read()
 #print(bs)
 
-import json
-import re
 import sys
 
 from io import BytesIO
@@ -47,6 +45,7 @@ def unpack_flir(stream: BinaryIO):
     flir_app1_stream = extract_flir_app1(stream)
     flir_records = parse_flir_app1(flir_app1_stream)
     thermal = parse_thermal(flir_app1_stream, flir_records)
+    print(thermal)
     
 
 def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
@@ -159,38 +158,15 @@ def parse_thermal(
     records: Dict[int, Tuple[int, int, int, int]]
 ) -> Array[float, ..., ...]:
     # FIXME Support formats other than subtype == PNG
-    from pprint import pprint
     RECORD_IDX_RAW_DATA = 1
     RECORD_IDX_CAMERA_INFO = 32
     
-    pprint(records)
     raw_data_md = records[RECORD_IDX_RAW_DATA]
     camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
     camera_info = parse_camera_info(stream, camera_info_md)
     
-    # FIXME strange difference of thermal values in the same file compared to
-    # FlirImageExtractor. Same file, same raw thermal data, same raw2temp 
-    # function, same parameters.
-    from extract_flir import FlirImageExtractor
-    extr = FlirImageExtractor()
-    extr.process_image(file_path)
-    
-    print(raw_data)
-    print(extr.thermal_np_raw)
-    print(np.all(raw_data == extr.thermal_np_raw), "\n")
-    
-    raw2temp_ = np.vectorize(lambda t: extr.raw2temp(t, **camera_info))
-    thermal = raw2temp_(raw_data)
-    #thermal = extr.raw2temp(raw_data, **camera_info)
-    
-    print(thermal)
-    print(extr.get_thermal_np())
-    print(np.all(thermal == extr.get_thermal_np()), "\n")
-    
-    print(thermal - extr.get_thermal_np())
-    
-    return thermal
+    return raw2temp(raw_data, **camera_info)
     
     
 def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
@@ -271,10 +247,6 @@ def parse_flir_record_metadata(
     return (entry, record_type, record_offset, record_length)
 
 
-def extract_metadata(stream: BinaryIO) -> Dict[str, Any]:
-    pass
-
-
 def extract_optical(stream: BinaryIO) -> Array[int, ..., ..., ...]:
     pass
 
@@ -350,14 +322,14 @@ def parse_camera_info(
     #    'ATemp': 10.0, #float_from_bytes(atmos_temp) - refl_app_temp_float,
     #    'IRWTemp': 20.0, #float_from_bytes(ir_window_temp) - refl_app_temp_float,
     #    'IRT': 1.0, #float_from_bytes(ir_window_transm),
-    #    'RH': 0.94, #float_from_bytes(rel_humidity),
+    #    'RH': 94, #float_from_bytes(rel_humidity),
     #    'PR1': 15524.807, #float_from_bytes(planck_r1),
     #    'PB': 1408.7, #float_from_bytes(planck_b),
     #    'PF': 1, #float_from_bytes(planck_f),
     #    'PO': -4272, #struct.unpack('i', planck_o)[0],
     #    'PR2': 0.014428768, #float_from_bytes(planck_r2),
     #}
-    
+
     return {
         'E': float_from_bytes(emissivity),
         'OD': float_from_bytes(object_distance),
@@ -365,7 +337,7 @@ def parse_camera_info(
         'ATemp': float_from_bytes(atmos_temp) - refl_app_temp_float,
         'IRWTemp': float_from_bytes(ir_window_temp) - refl_app_temp_float,
         'IRT': float_from_bytes(ir_window_transm),
-        'RH': float_from_bytes(rel_humidity),
+        'RH': float_from_bytes(rel_humidity) * 100,
         'PR1': float_from_bytes(planck_r1),
         'PB': float_from_bytes(planck_b),
         'PF': float_from_bytes(planck_f),
