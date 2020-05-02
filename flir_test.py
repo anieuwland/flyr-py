@@ -12,7 +12,7 @@ import sys
 
 from io import BytesIO
 from nptyping import Array
-from typing import Dict, List, Optional, BinaryIO, Any
+from typing import Dict, List, Optional, BinaryIO, Any, Tuple
 from math import sqrt, exp
 
 import numpy as np
@@ -85,17 +85,18 @@ def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
         if not b == segment_sep:
             continue   
         
-        chunks_count, chunk_num, chunk = parse_flir_chunk(stream, chunks_count)
-        if not chunk:
+        parsed_chunk = parse_flir_chunk(stream, chunks_count)
+        if not parsed_chunk:
             continue
     
+        chunks_count, chunk_num, chunk = parsed_chunk
         chunk_exists = chunks.get(chunk_num, None) is not None
         if chunk_exists: 
             raise ValueError("Invalid FLIR: duplicate chunk number")
         chunks[chunk_num] = chunk
         
         # Encountered all chunks, break out of loop to process found metadata
-        if chunk_num == chunks_tot:
+        if chunk_num == chunks_count:
             break
     
     if chunks_count is None:
@@ -110,7 +111,7 @@ def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
     return flir_app1_stream
 
 
-def extract_flir_chunk(
+def parse_flir_chunk(
     stream: BinaryIO, chunks_count: int
 ) -> Optional[Tuple[int, int, bytes]]:
     # Parse the chunk header. Headers are as follows (definition with example):
@@ -150,7 +151,7 @@ def extract_flir_chunk(
     #       1 too small. So far it manually adding 1 seems sufficient to 
     #       correct for it, but it's not the right way.
     #       Fix by figuring out what causes the off by 1 error.
-    return stream.read(length + 1)
+    return chunks_tot, chunk_num, stream.read(length + 1)
 
 
 def parse_thermal(
@@ -158,14 +159,18 @@ def parse_thermal(
     records: Dict[int, Tuple[int, int, int, int]]
 ) -> Array[float, ..., ...]:
     # FIXME Support formats other than subtype == PNG
+    from pprint import pprint
+    pprint(records)
     raw_data_md = records[1]
     #camera_info_md records[32]
-    width, height, raw_data = parse_raw_thermal(stream, raw_data_md)
+    width, height, raw_data = parse_raw_data(stream, raw_data_md)
+    print(width, height)
+    print(raw_data)
     #camera_info = parse_camera_info(stream, camera_info_md)
     return raw_data
     
     
-def parse_flir_app1(stream: BinaryIO) -> 
+def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
     # 0x00 - string[4] file format ID = "FFF\0"
     # 0x04 - string[16] file creator: seen "\0","MTX IR\0","CAMCTRL\0"
     # 0x14 - int32u file format version = 100
@@ -179,6 +184,7 @@ def parse_flir_app1(stream: BinaryIO) ->
     
     # 1. Read 0x40 bytes and verify that its contents equals AFF\0 or FFF\0
     file_format_id = stream.read(4)  # TODO the check
+    print(file_format_id)
 
     # 2. Read FLIR record directory metadata (ref 3)
     stream.seek(16, 1)
@@ -197,9 +203,9 @@ def parse_flir_app1(stream: BinaryIO) ->
     record_details: Dict[int, Tuple[int, int, int, int]] = {}
     for record_nr in range(record_dir_entries_count): 
         record_dir_stream.seek(0)
-        details = parse_flir_record_metadata(stream)
+        details = parse_flir_record_metadata(stream, record_nr)
         if details:
-            record_details[details[0]] = details
+            record_details[details[1]] = details
     
     # Then parse the actual records
     # for (entry_idx, type, offset, length) in record_details:
@@ -213,7 +219,7 @@ def parse_flir_app1(stream: BinaryIO) ->
 
 def parse_flir_record_metadata(
     stream: BinaryIO, record_nr: int
-) -> Optional[Tuple[int, int int, int]]:
+) -> Optional[Tuple[int, int, int, int]]:
     # FLIR record entry (ref 3):
     # 0x00 - int16u record type
     # 0x02 - int16u record subtype: RawData 1=BE, 2=LE, 3=PNG; 1 for other record types
@@ -225,20 +231,20 @@ def parse_flir_record_metadata(
     # 0x18 - int32u object number = 0 (?)
     # 0x1c - int32u checksum: 0 for no checksum
     entry = 32 * record_nr
-    record_dir_stream.seek(entry)
-    record_type = int.from_bytes(record_dir_stream.read(2), 'big')
+    stream.seek(entry)
+    record_type = int.from_bytes(stream.read(2), 'big')
     if record_type != 1:  # TODO Allow parsing of other records
         return None
 
     # TODO convert unnecessary reads to seeks
-    record_subtype = int.from_bytes(record_dir_stream.read(2), 'big')
-    record_version = int.from_bytes(record_dir_stream.read(4), 'big')
-    index_id = int.from_bytes(record_dir_stream.read(4), 'big')
-    record_offset = int.from_bytes(record_dir_stream.read(4), 'big')
-    record_length = int.from_bytes(record_dir_stream.read(4), 'big')
-    parent = int.from_bytes(record_dir_stream.read(4), 'big')
-    object_numer = int.from_bytes(record_dir_stream.read(4), 'big')
-    checksum = int.from_bytes(record_dir_stream.read(4), 'big')
+    record_subtype = int.from_bytes(stream.read(2), 'big')
+    record_version = int.from_bytes(stream.read(4), 'big')
+    index_id = int.from_bytes(stream.read(4), 'big')
+    record_offset = int.from_bytes(stream.read(4), 'big')
+    record_length = int.from_bytes(stream.read(4), 'big')
+    parent = int.from_bytes(stream.read(4), 'big')
+    object_numer = int.from_bytes(stream.read(4), 'big')
+    checksum = int.from_bytes(stream.read(4), 'big')
     
     return (entry, record_type, record_offset, record_length)
 
@@ -251,7 +257,43 @@ def extract_optical(stream: BinaryIO) -> Array[int, ..., ..., ...]:
     pass
 
 
-def parse_raw_thermal(record, offset, length):
+def parse_raw_data(
+    stream: BinaryIO, metadata: Tuple[int, int, int, int]
+) -> Tuple[int, int, Array[int, ..., ...]]:
+    (entry_idx, _, offset, length) = metadata
+    stream.seek(offset)
+    # ImageFile.LOAD_TRUNCATED_IMAGES = True
+    
+    stream.seek(2, 1)  # Skip first two bytes
+    width = int.from_bytes(stream.read(2), 'little')
+    height = int.from_bytes(stream.read(2), 'little')
+    
+    stream.seek(offset + 2*16)
+    data_format = stream.read(4)
+    #print(width, height, type)
+    stream.seek(offset + 2*16)
+
+    # Read the bytes with the raw thermal data
+    thermal_bytes = stream.read(length)
+    thermal_stream = BytesIO(thermal_bytes)
+    thermal_img = Image.open(thermal_stream)
+    thermal_np = np.array(thermal_img)
+    
+    # Check shape
+    if thermal_np.shape != [height, width]:
+        ValueError("Invalid FLIR: metadata's width and height don't match thermal data's actual width and height")
+    
+    # FLIR PNG data is in the wrong byte order, fix that
+    fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00ff) << 8))
+    thermal_np = fix_byte_order(thermal_np)
+    
+    return width, height, thermal_np
+
+
+def parse_camera_info(
+    stream: BinaryIO, record: Tuple[int, int, int, int]
+) -> Dict[Any, Any]:
+    # FIXME whole function
     import subprocess
     import sys
 
@@ -502,9 +544,4 @@ def read_data(flirh):
 
 file_path = "/home/anieuwland/Afbeeldingen/FLIR9139.jpg"
 with open(file_path, 'rb') as flirh:
-    record_parsers = {
-        1: parse_raw_thermal
-    }
-    
-    flir_metadata_stream = read_flir_metadata_bytes(flirh)
-    read_data(flir_metadata_stream)
+    unpack_flir(flirh)
