@@ -160,14 +160,37 @@ def parse_thermal(
 ) -> Array[float, ..., ...]:
     # FIXME Support formats other than subtype == PNG
     from pprint import pprint
+    RECORD_IDX_RAW_DATA = 1
+    RECORD_IDX_CAMERA_INFO = 32
+    
     pprint(records)
-    raw_data_md = records[1]
-    #camera_info_md records[32]
+    raw_data_md = records[RECORD_IDX_RAW_DATA]
+    camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
-    print(width, height)
+    camera_info = parse_camera_info(stream, camera_info_md)
+    
+    # FIXME strange difference of thermal values in the same file compared to
+    # FlirImageExtractor. Same file, same raw thermal data, same raw2temp 
+    # function, same parameters.
+    from extract_flir import FlirImageExtractor
+    extr = FlirImageExtractor()
+    extr.process_image(file_path)
+    
     print(raw_data)
-    #camera_info = parse_camera_info(stream, camera_info_md)
-    return raw_data
+    print(extr.thermal_np_raw)
+    print(np.all(raw_data == extr.thermal_np_raw), "\n")
+    
+    raw2temp_ = np.vectorize(lambda t: extr.raw2temp(t, **camera_info))
+    thermal = raw2temp_(raw_data)
+    #thermal = extr.raw2temp(raw_data, **camera_info)
+    
+    print(thermal)
+    print(extr.get_thermal_np())
+    print(np.all(thermal == extr.get_thermal_np()), "\n")
+    
+    print(thermal - extr.get_thermal_np())
+    
+    return thermal
     
     
 def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
@@ -184,7 +207,6 @@ def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
     
     # 1. Read 0x40 bytes and verify that its contents equals AFF\0 or FFF\0
     file_format_id = stream.read(4)  # TODO the check
-    print(file_format_id)
 
     # 2. Read FLIR record directory metadata (ref 3)
     stream.seek(16, 1)
@@ -233,7 +255,7 @@ def parse_flir_record_metadata(
     entry = 32 * record_nr
     stream.seek(entry)
     record_type = int.from_bytes(stream.read(2), 'big')
-    if record_type != 1:  # TODO Allow parsing of other records
+    if record_type < 1:
         return None
 
     # TODO convert unnecessary reads to seeks
@@ -291,87 +313,65 @@ def parse_raw_data(
 
 
 def parse_camera_info(
-    stream: BinaryIO, record: Tuple[int, int, int, int]
-) -> Dict[Any, Any]:
-    # FIXME whole function
-    import subprocess
-    import sys
+    stream: BinaryIO, metadata: Tuple[int, int, int, int]
+) -> Tuple[int, int, float, float, float, int, float, float, float, int, int, float]:
+    (entry_idx, _, offset, length) = metadata
+    stream.seek(offset + 32)
+    stream.seek(offset + 32)
 
-    meta_json = subprocess.check_output(
-        [
-            "/usr/bin/exiftool",
-            file_path,
-            "-Emissivity",
-            "-SubjectDistance",
-            "-AtmosphericTemperature",
-            "-ReflectedApparentTemperature",
-            "-IRWindowTemperature",
-            "-IRWindowTransmission",
-            "-RelativeHumidity",
-            "-PlanckR1",
-            "-PlanckB",
-            "-PlanckF",
-            "-PlanckO",
-            "-PlanckR2",
-            "-j",
-        ]
-    )
+    emissivity = stream.read(4)
+    object_distance = stream.read(4)
+    refl_app_temp = stream.read(4)
+    atmos_temp = stream.read(4)
+    ir_window_temp = stream.read(4)
+    ir_window_transm = stream.read(4)
     
+    stream.seek(offset + 60)
+    rel_humidity = stream.read(4)
     
-    #print(meta_json)
-    meta = json.loads(meta_json.decode())[0]
-
-    ImageFile.LOAD_TRUNCATED_IMAGES = True
+    stream.seek(offset + 88)
+    planck_r1 = stream.read(4)
+    planck_b = stream.read(4)
+    planck_f = stream.read(4)
     
-    record.seek(2)
-    width = int.from_bytes(record.read(2), 'little')
-    height = int.from_bytes(record.read(2), 'little')
-    record.seek(2*16)
-    type = record.read(4)
-    #print(width, height, type)
-    record.seek(2*16)
-
-
-    thermal_bytes = record.read()
-    thermal_stream = BytesIO(thermal_bytes)
-    thermal_stream.seek(0)
-
-    thermal_img = Image.open(thermal_stream)
-    thermal_np = np.array(thermal_img)
-    print(thermal_np)
+    stream.seek(offset + 776)
+    planck_o = stream.read(4)
+    planck_r2 = stream.read(4)
     
-    end = 110934  # False
-    end -= int(end / 2) # True     
-    start = end
-    end += int (end / 2) # False
-    end = 61720  # Same between: 0 61720 which is long 61720
-                 # Different starting from 61721
-                 # Daar zit opeens troep: \xff\xe1\xff\xfeFLIR\x00\x01\x01\x0b
-                 # Vervolgt dan weer zoals het hoort
-    end = 127244 # Dan \xff\xe1\xff\xfeFLIR\x00\x01\x02
+    import struct
+    float_from_bytes = lambda v: struct.unpack('f', v)[0]
     
-    thermal_np = np.vectorize(lambda x: (x >> 8) + ((x & 0x00ff) << 8))(thermal_np)
+    refl_app_temp_float = float_from_bytes(refl_app_temp)
     
-    thermal_np = raw2temp(
-        thermal_np,
-        E=meta["Emissivity"],
-        OD=10,
-        RTemp=extract_float(
-            meta["ReflectedApparentTemperature"]
-        ),
-        ATemp=extract_float(meta["AtmosphericTemperature"]),
-        IRWTemp=extract_float(meta["IRWindowTemperature"]),
-        IRT=meta["IRWindowTransmission"],
-        RH=extract_float(meta["RelativeHumidity"]),
-        PR1=meta["PlanckR1"],
-        PB=meta["PlanckB"],
-        PF=meta["PlanckF"],
-        PO=meta["PlanckO"],
-        PR2=meta["PlanckR2"],
-    )
-    print(thermal_np)
-    thermal_img = Image.fromarray(thermal_np)
-    thermal_img.save("/tmp/thermal.tiff")
+    #return {
+    #    'E': 1.0, #float_from_bytes(emissivity),
+    #    'OD': 10.0, #float_from_bytes(object_distance),
+    #    'RTemp': -0.0, #refl_app_temp_float - refl_app_temp_float,
+    #    'ATemp': 10.0, #float_from_bytes(atmos_temp) - refl_app_temp_float,
+    #    'IRWTemp': 20.0, #float_from_bytes(ir_window_temp) - refl_app_temp_float,
+    #    'IRT': 1.0, #float_from_bytes(ir_window_transm),
+    #    'RH': 0.94, #float_from_bytes(rel_humidity),
+    #    'PR1': 15524.807, #float_from_bytes(planck_r1),
+    #    'PB': 1408.7, #float_from_bytes(planck_b),
+    #    'PF': 1, #float_from_bytes(planck_f),
+    #    'PO': -4272, #struct.unpack('i', planck_o)[0],
+    #    'PR2': 0.014428768, #float_from_bytes(planck_r2),
+    #}
+    
+    return {
+        'E': float_from_bytes(emissivity),
+        'OD': float_from_bytes(object_distance),
+        'RTemp': refl_app_temp_float - refl_app_temp_float,
+        'ATemp': float_from_bytes(atmos_temp) - refl_app_temp_float,
+        'IRWTemp': float_from_bytes(ir_window_temp) - refl_app_temp_float,
+        'IRT': float_from_bytes(ir_window_transm),
+        'RH': float_from_bytes(rel_humidity),
+        'PR1': float_from_bytes(planck_r1),
+        'PB': float_from_bytes(planck_b),
+        'PF': float_from_bytes(planck_f),
+        'PO': struct.unpack('i', planck_o)[0],
+        'PR2': float_from_bytes(planck_r2),
+    }
 
 
 def raw2temp(
@@ -447,101 +447,10 @@ def raw2temp(
     return temp_celcius
 
 
-def extract_float(dirty_str):
-    """
-    Extract the float value of a string, helpful for parsing the exiftool data.
-    :param dirty_str: The string to parse the float from
-    :return: The float parsed from the string
-    """
-
-    digits = re.findall(r"[-+]?\d*\.\d+|\d+", dirty_str)
-    return float(digits[0])
-
-
-def read_data(flirh): 
-    # 1. Drop general header info until FFF\0, then read 0x40 bytes and
-    # verify that its contents equals /^([AF]FF)\0/ or in other words 
-    # AFF\0 or FFF\0
-
-    # 2. Read FLIR file header (ref 3)
-    # 0x00 - string[4] file format ID = "FFF\0"
-    # 0x04 - string[16] file creator: seen "\0","MTX IR\0","CAMCTRL\0"
-    # 0x14 - int32u file format version = 100
-    # 0x18 - int32u offset to record directory
-    # 0x1c - int32u number of entries in record directory
-    # 0x20 - int32u next free index ID = 2
-    # 0x24 - int16u swap pattern = 0 (?)
-    # 0x28 - int16u[7] spares
-    # 0x34 - int32u[2] reserved
-    # 0x3c - int32u checksum
-    #file_format_id = bs[:4]
-    #file_creator = bs[4:4+16]
-    #record_dir_offset = bs[20:4]  # Parse to int32
-    #record_dir_entries_count = bs[24:28]  # Parse to int32
-    #next_free_index_id = bs[28:32]  # Parse to int32
-    #swap_pattern = bs[32:34]  # Parse to int16
-    #_ = bs[34:112]
-    #checksum = bs[112:116]  # Parse to int32
-    file_format_id = flirh.read(4)
-    _ = flirh.read(16)
-    file_format_version = int.from_bytes(flirh.read(4), 'big')  # FIXME
-    #print(f"file format: {file_format_version}")
-    record_directory_offset = int.from_bytes(flirh.read(4), 'big')
-    #print(f"pos is {record_directory_offset}")
-    record_directory_entries_count = int.from_bytes(flirh.read(4), 'big')
-    #print(f"num is {record_directory_entries_count}")
-    _ = flirh.read(28)
-    checksum = int.from_bytes(flirh.read(4), 'big')
-    #print(f"checksum is {checksum}")
-
-    # 3. Read record directory (which is a FLIR record entry repeated
-    # `record_dir_entries_count` times)
-    flirh.seek(record_directory_offset)
-    record_infos = BytesIO(flirh.read(32 * record_directory_entries_count))
-    #print("Offset:", flirh.tell())
-    #record_directory = flirh.read(record_directory_entries_count * 2)
-
-    record_details = []
-    for record_nr in range(record_directory_entries_count): 
-        # FLIR record entry (ref 3):
-        # 0x00 - int16u record type
-        # 0x02 - int16u record subtype: RawData 1=BE, 2=LE, 3=PNG; 1 for other record types
-        # 0x04 - int32u record version: seen 0x64,0x66,0x67,0x68,0x6f,0x104
-        # 0x08 - int32u index id = 1
-        # 0x0c - int32u record offset from start of FLIR data
-        # 0x10 - int32u record length
-        # 0x14 - int32u parent = 0 (?)
-        # 0x18 - int32u object number = 0 (?)
-        # 0x1c - int32u checksum: 0 for no checksum
-        entry = 32 * record_nr
-        record_infos.seek(entry)
-        record_type = int.from_bytes(record_infos.read(2), 'big')
-        #print(f"record_type == {record_type} (entry: {entry})")
-        if record_type != 1:
-            continue
-
-        record_subtype = int.from_bytes(record_infos.read(2), 'big')
-        record_version = int.from_bytes(record_infos.read(4), 'big')
-        index_id = int.from_bytes(record_infos.read(4), 'big')
-        record_offset = int.from_bytes(record_infos.read(4), 'big')
-        record_length = int.from_bytes(record_infos.read(4), 'big')
-        parent = int.from_bytes(record_infos.read(4), 'big')
-        object_numer = int.from_bytes(record_infos.read(4), 'big')
-        checksum = int.from_bytes(record_infos.read(4), 'big')
-        #print(f"offset:{record_offset}, length:{record_length}")
-        #input("Continue?")
+if __name__ == "__main__":
+    file_path = "/home/anieuwland/Afbeeldingen/FLIR9139.jpg"
+    if len(sys.argv) > 1:
+        file_path = sys.argv[1]
         
-        record_details.append((entry, record_type, record_offset, record_length))
-    record_infos.seek(0)
-    
-    for (entry_idx, type, offset, length) in record_details:
-        parse_record = record_parsers[type]
-        flirh.seek(offset)
-        record = BytesIO(flirh.read(length + 36))  # + 36 needed to find end
-        parse_record(record, offset, length)
-
-
-
-file_path = "/home/anieuwland/Afbeeldingen/FLIR9139.jpg"
-with open(file_path, 'rb') as flirh:
-    unpack_flir(flirh)
+    with open(file_path, 'rb') as flirh:
+        unpack_flir(flirh)
