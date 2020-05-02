@@ -1,11 +1,3 @@
-# https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FLIR.pm
-# https://exiftool.org/TagNames/
-# https://exiftool.org/TagNames/FLIR.html#RawData
-
-#with open("/home/anieuwland/Afbeeldingen/FLIR9139.jpg", 'rb') as flirh:
-#    bs = flirh.read()
-#print(bs)
-
 import sys
 
 from io import BytesIO
