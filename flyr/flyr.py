@@ -4,6 +4,7 @@
 
 # Standard library imports
 import os
+import struct
 from io import BytesIO, BufferedIOBase
 from math import sqrt, exp
 from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
@@ -12,6 +13,9 @@ from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
 import numpy as np
 from nptyping import Array
 from PIL import Image
+
+# Self imports
+from flyr.thermogram import FlyrThermogram
 
 
 # Constants
@@ -36,7 +40,7 @@ chunk_metadata_length = (
 )
 
 
-def unpack(path_or_stream: Union[str, BinaryIO]) -> Array[float, ..., ...]:
+def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
     """ Unpacks the FLIR image, meaning that it will return the thermal data
         embedded in the image.
 
@@ -57,11 +61,14 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> Array[float, ..., ...]:
         with open(path_or_stream, "rb") as flirh:
             return unpack(flirh)
     elif isinstance(path_or_stream, BufferedIOBase):
+        thermogram = FlyrThermogram()
+        
         stream = path_or_stream
         flir_app1_stream = extract_flir_app1(stream)
         flir_records = parse_flir_app1(flir_app1_stream)
-        thermal = parse_thermal(flir_app1_stream, flir_records)
-        return thermal
+        parse_thermal(flir_app1_stream, flir_records, thermogram)
+        
+        return thermogram
     else:
         raise ValueError("Incorrect input")  # TODO improved error message
 
@@ -172,7 +179,9 @@ def parse_flir_chunk(
 
 
 def parse_thermal(
-    stream: BinaryIO, records: Dict[int, Tuple[int, int, int, int]]
+    stream: BinaryIO, 
+    records: Dict[int, Tuple[int, int, int, int]],
+    thermogram: FlyrThermogram,  # out variable
 ) -> Array[float, ..., ...]:
     # FIXME Support formats other than subtype == PNG
     RECORD_IDX_RAW_DATA = 1
@@ -183,7 +192,11 @@ def parse_thermal(
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
     camera_info = parse_camera_info(stream, camera_info_md)
 
-    return raw2temp(raw_data, **camera_info)
+    thermogram.raw_data = raw_data
+    thermogram.camera_info = camera_info
+    thermogram.thermal = raw2temp(raw_data, **camera_info)  # FIXME to class
+    
+    return thermogram.thermal  # FIXME
 
 
 def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
@@ -331,33 +344,14 @@ def parse_camera_info(
     planck_o = stream.read(4)
     planck_r2 = stream.read(4)
 
-    import struct
-
+    # Create result dictionary
     float_from_bytes = lambda v: struct.unpack("f", v)[0]
-
-    refl_app_temp_float = float_from_bytes(refl_app_temp)
-
-    # return {
-    #    'E': 1.0, #float_from_bytes(emissivity),
-    #    'OD': 10.0, #float_from_bytes(object_distance),
-    #    'RTemp': -0.0, #refl_app_temp_float - refl_app_temp_float,
-    #    'ATemp': 10.0, #float_from_bytes(atmos_temp) - refl_app_temp_float,
-    #    'IRWTemp': 20.0, #float_from_bytes(ir_window_temp) - refl_app_temp_float,
-    #    'IRT': 1.0, #float_from_bytes(ir_window_transm),
-    #    'RH': 94, #float_from_bytes(rel_humidity),
-    #    'PR1': 15524.807, #float_from_bytes(planck_r1),
-    #    'PB': 1408.7, #float_from_bytes(planck_b),
-    #    'PF': 1, #float_from_bytes(planck_f),
-    #    'PO': -4272, #struct.unpack('i', planck_o)[0],
-    #    'PR2': 0.014428768, #float_from_bytes(planck_r2),
-    # }
-
-    return {
+    camera_info = {
         "E": float_from_bytes(emissivity),
         "OD": float_from_bytes(object_distance),
-        "RTemp": refl_app_temp_float - refl_app_temp_float,
-        "ATemp": float_from_bytes(atmos_temp) - refl_app_temp_float,
-        "IRWTemp": float_from_bytes(ir_window_temp) - refl_app_temp_float,
+        "RTemp": float_from_bytes(refl_app_temp) - 273.15,
+        "ATemp": float_from_bytes(atmos_temp) - 273.15,
+        "IRWTemp": float_from_bytes(ir_window_temp) - 273.15,
         "IRT": float_from_bytes(ir_window_transm),
         "RH": float_from_bytes(rel_humidity) * 100,
         "PR1": float_from_bytes(planck_r1),
@@ -366,6 +360,9 @@ def parse_camera_info(
         "PO": struct.unpack("i", planck_o)[0],
         "PR2": float_from_bytes(planck_r2),
     }
+
+    # Filter out zero values    
+    return { k: v for k, v in camera_info.items() if v }
 
 
 def raw2temp(
