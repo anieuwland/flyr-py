@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 
 import os
+import sys
+from urllib.request import urlopen
+from io import BytesIO
 from typing import Tuple, BinaryIO, List
 
 import flyr
@@ -8,35 +11,49 @@ import flyr
 def test():
     subjects = define_test_subjects()
     
-    for (url, camera) in subjects:
-        file = download(subject)
+    for subject in subjects:
+        file_data, file_name = get_subject(subject)
         try:
-            flyr.unpack(file)
-            print("SUCCESSFULLY unpacked a {} thermogram".format(camera))
+            print("Attempting to unpack {}".format(file_name), end="\r")
+            flyr.unpack(file_data)
+            print("\033[1;32mSUCCESS\033[0m unpacked thermal data from {}".format(file_name), end="\r")
         except ValueError:
-            print("FAILED parsing a {} thermogam".format(camera))
+            print("\033[1;31mFAILURE\033[0m on {} during unpacking".format(file_name), end="\r")
         except Exception:
-            print("FAILED on a {} thermogram for unknown reason".format(camera))
+            print("\033[1;31mFAILURE\033[0m on {} for unknown reasons".format(file_name), end="\r")
+        print()
 
 
 def get_subject(url: str) -> Tuple[BinaryIO, str]:
-    file = url # TODO
-    if os.path.isfile(file):
-        subject = load(file)
-    else:
-        subject = download(file)
-        
-    return subject
-
-
-def load(url: str) -> Tuple[BinaryIO, str]:
-    pass
-
-
-def download(url: str) -> Tuple[BinaryIO, str]:
-    pass
-
+    file_dir = "/tmp"
+    if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]):
+        file_dir = sys.argv[1]
     
+    file_name = url.rsplit("/", 1)[-1]
+    file_path = os.path.join(file_dir, file_name)
+    
+    if os.path.isfile(file_path):
+        print("Reading {}".format(file_name), end="\r")
+        file_data = read(file_path)
+    else:
+        print("Downloading {}".format(file_name), end="\r")
+        file_data = download(url, file_path)
+        
+    return (file_data, file_name)
+
+
+def read(path: str) -> BinaryIO:
+    with open(path, "rb") as handle:
+        data = handle.read()
+    return BytesIO(data)
+
+
+def download(url: str, dest: str) -> BinaryIO:
+    with open(dest, "wb") as handle:
+        data = urlopen(url).read()
+        handle.write(data)
+    return BytesIO(data)
+
 
 def define_test_subjects() -> List[str]:
     return [
@@ -81,7 +98,11 @@ def define_test_subjects() -> List[str]:
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_2.jpg",
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_3.jpg",
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_4.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
+        #"https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
+        #"https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
+        #"https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
     ]
+
+
+if __name__ == "__main__":
+    test()
