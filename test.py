@@ -2,11 +2,15 @@
 
 import os
 import sys
-from urllib.request import urlopen
 from io import BytesIO
 from typing import Tuple, BinaryIO, List
+from urllib.request import urlopen
 
 import flyr
+import numpy as np
+from nptyping import Array
+from flirimageextractor import FlirImageExtractor
+
 
 def test():
     subjects = define_test_subjects()
@@ -15,22 +19,49 @@ def test():
         file_data, file_name = get_subject(subject)
         try:
             print("Attempting to unpack {}".format(file_name), end="\r")
-            flyr.unpack(file_data)
-            print("\033[1;32mSUCCESS\033[0m unpacked thermal data from {}".format(file_name), end="\r")
+            thermal = flyr.unpack(file_data)
+            try:
+                success, avg_diff = verify_thermal(subject, thermal)
+                
+                if success:
+                    print("\033[1;32mSUCCESS\033[0m unpacked thermal data from {} (average difference: {})".format(file_name, avg_diff), end="\r")
+                else:
+                    print("\033[1;31mFAILURE\033[0m for {}: different temperatures! Average difference: {})".format(file_name, avg_diff), end="\r")
+            except Exception as e:
+                print("\033[1;31mFAILURE\033[0m for {} verifying thermal data".format(file_name), end="\r")
+                print(e)
+                
         except ValueError:
             print("\033[1;31mFAILURE\033[0m on {} during unpacking".format(file_name), end="\r")
         except Exception:
             print("\033[1;31mFAILURE\033[0m on {} for unknown reasons".format(file_name), end="\r")
+            
+        
         print()
 
 
-def get_subject(url: str) -> Tuple[BinaryIO, str]:
-    file_dir = "/tmp"
-    if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]):
-        file_dir = sys.argv[1]
+def verify_thermal(
+    url: str, thermal_flyr: Array[float, ..., ...]
+) -> Tuple[bool, float]:
+    file_name, file_path = formulate_file_paths(url)
     
-    file_name = url.rsplit("/", 1)[-1]
-    file_path = os.path.join(file_dir, file_name)
+    fie = FlirImageExtractor()
+    fie.process_image(file_path)
+    thermal_fie = fie.get_thermal_np()
+
+    count = thermal_flyr.shape[0] * thermal_flyr.shape[1]
+    avg_diff = np.sum(thermal_flyr - thermal_fie) / count
+    avg_diff = np.abs(avg_diff)
+
+    return (
+        np.all((thermal_flyr - thermal_fie) < 0.1)
+        and thermal_flyr.shape == thermal_fie.shape,
+        avg_diff,
+    )
+    
+
+def get_subject(url: str) -> Tuple[BinaryIO, str]:
+    file_name, file_path = formulate_file_paths(url)
     
     if os.path.isfile(file_path):
         print("Reading {}".format(file_name), end="\r")
@@ -40,6 +71,17 @@ def get_subject(url: str) -> Tuple[BinaryIO, str]:
         file_data = download(url, file_path)
         
     return (file_data, file_name)
+
+
+def formulate_file_paths(url: str) -> Tuple[str, str]:
+    file_dir = "/tmp"
+    if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]):
+        file_dir = sys.argv[1]
+    
+    file_name = url.rsplit("/", 1)[-1]
+    file_path = os.path.join(file_dir, file_name)
+    
+    return file_name, file_path
 
 
 def read(path: str) -> BinaryIO:
