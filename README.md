@@ -60,4 +60,4 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format and other projects taking the first steps to making such images extractable in Python.
 
 ## License
-[MIT](https://choosealicense.com/licenses/mit/)
+Flyr is licensed under [The European Union Public License](https://eupl.eu/) 1.2.
