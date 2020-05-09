@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+# FIXME stop depending on PIL and nptyping
+
 import sys
 
 from io import BytesIO
@@ -33,7 +35,7 @@ chunk_metadata_length = (
 )
 
 
-def unpack_flir(stream: BinaryIO):
+def unpack(stream: BinaryIO):
     flir_app1_stream = extract_flir_app1(stream)
     flir_records = parse_flir_app1(flir_app1_stream)
     thermal = parse_thermal(flir_app1_stream, flir_records)
