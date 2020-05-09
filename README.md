@@ -1,4 +1,4 @@
-# Foobar
+# Flyr
 
 Flyr is a library for extracting thermal data from FLIR images, fully written in and for Python.
 
