@@ -1,11 +1,19 @@
 from distutils.core import setup
 
+from os import path
+# Read the contents of README.md
+this_directory = path.abspath(path.dirname(__file__))
+with open(path.join(this_directory, 'README.md'), encoding='utf-8') as f:
+    long_description = f.read()
+
 setup(
     name = 'flyr',
     packages = ['flyr'],
     version = '0.4.0',
     license='EUPL v1.2',
     description = 'Flyr is a thermal data extractor for FLIR image written fully in Python, without depending on ExifTool.',
+    #long_description=long_description,  # FIXME doesn't work yet
+    #long_description_content_type='text/markdown',
     author = 'Arthur Nieuwland',
     author_email = 'anieuwland@nimmerfort.eu',
     url = 'https://bitbucket.org/nimmerwoner/flyr/',
