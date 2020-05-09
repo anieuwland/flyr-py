@@ -1,5 +1,5 @@
 # Flyr
-Flyr is a library extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.
+Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.
 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 

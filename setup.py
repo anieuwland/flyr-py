@@ -10,9 +10,9 @@ with open(path.join(this_directory, 'README.md'), encoding='utf-8') as f:
 setup(
     name = 'flyr',
     packages = ['flyr'],
-    version = '0.4.4',
+    version = '0.4.5',
     license='EUPL v1.2',
-    description = 'Flyr is a thermal data extractor for FLIR image written fully in Python, without depending on ExifTool.',
+    description = 'Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.',
     long_description=long_description,  # FIXME doesn't work yet
     long_description_content_type='text/markdown',
     author = 'Arthur Nieuwland',
@@ -23,7 +23,7 @@ setup(
         'Releases': 'https://bitbucket.org/nimmerwoner/flyr/downloads/',
         'Author website': 'http://nimmerfort.eu'
     },
-    download_url = 'https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-0.4.4.tar.gz',
+    download_url = 'https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-0.4.5.tar.gz',
     keywords = ['flir', 'thermography'],
     install_requires=[
         'numpy',
