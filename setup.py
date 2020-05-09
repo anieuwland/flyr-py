@@ -1,6 +1,7 @@
+import setuptools  # noqa
 from distutils.core import setup
-
 from os import path
+
 # Read the contents of README.md
 this_directory = path.abspath(path.dirname(__file__))
 with open(path.join(this_directory, 'README.md'), encoding='utf-8') as f:
@@ -9,11 +10,11 @@ with open(path.join(this_directory, 'README.md'), encoding='utf-8') as f:
 setup(
     name = 'flyr',
     packages = ['flyr'],
-    version = '0.4.0',
+    version = '0.4.3',
     license='EUPL v1.2',
     description = 'Flyr is a thermal data extractor for FLIR image written fully in Python, without depending on ExifTool.',
-    #long_description=long_description,  # FIXME doesn't work yet
-    #long_description_content_type='text/markdown',
+    long_description=long_description,  # FIXME doesn't work yet
+    long_description_content_type='text/markdown',
     author = 'Arthur Nieuwland',
     author_email = 'anieuwland@nimmerfort.eu',
     url = 'https://bitbucket.org/nimmerwoner/flyr/',
@@ -22,7 +23,7 @@ setup(
         'Releases': 'https://bitbucket.org/nimmerwoner/flyr/downloads/',
         'Author website': 'http://nimmerfort.eu'
     },
-    download_url = 'https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-v0.4.0.tar.gz',
+    download_url = 'https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-v0.4.3.tar.gz',
     keywords = ['flir', 'thermography'],
     install_requires=[
         'numpy',

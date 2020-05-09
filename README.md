@@ -10,7 +10,9 @@ Other solutions are wrappers around ExifTool to actually do the hard part of ext
 
 ## Installation
 
-Currently, Flyr is not on Pypi yet. Install it by downloading `flyr.py` and putting it in your project director.
+Flyr is installable through PyPi: `pip install flyr`.
+
+Alternatively, download flyr.py and include in your source tree.
 
 Flyr depends on two external packages, both installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from PNG file to an array, nptyping allows for high quality array type annotations.
 
@@ -60,4 +62,4 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format and other projects taking the first steps to making such images extractable in Python.
 
 ## License
-Flyr is licensed under [The European Union Public License](https://eupl.eu/) 1.2.
+[MIT](https://choosealicense.com/licenses/mit/)
