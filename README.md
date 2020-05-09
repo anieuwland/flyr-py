@@ -5,7 +5,8 @@ Other solutions are wrappers around ExifTool to actually do the hard part of ext
 
 * Faster decoding because no new process needs to be started and in-memory data does not need to be communicated to this other process
 * Easier and robust installation and deployment, because `flyr.py` is not an external executable
-* Simpler use (in my opinion): simply call `thermal = flyr.unpack(flir_file_path)` and done
+* Arguably simpler use: no need to create a superfluous extraction object; simply call `thermal = flyr.unpack(flir_file_path)` and done
+* Arguably more accurate, because other Python packages uses ExifTool's rounded results, while Flyr uses the exact values specified in the metadata
 
 ## Installation
 
