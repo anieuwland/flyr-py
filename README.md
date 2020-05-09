@@ -41,17 +41,17 @@ Currently this library has been tested to work with:
 * FLIR E5
 * FLIR E8XT
 * FLIR E53
-* FLIR E60BX
 * FLIR E75
 * FLIR T630SC
 * FLIR T660
-* FLIR Thermocam B400
 
 However, the library is still in an early phase and lacks robust handling of inconsistent files. When it encounters such an image it immediately gives up raising a ValueError, while it could also do a best effort attempt to extract anyway. This is planned.
 
 Camera's found not to work (yet):
 
 * FLIR One
+* FLIR E60BX
+* FLIR Thermocam B400
 
 ## Contributing
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
