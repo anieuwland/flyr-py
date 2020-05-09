@@ -61,4 +61,4 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format.
 
 ## License
-Flyr is licensed under [The European Union Public License](https://eupl.eu/) 1.2.
+Flyr is licensed under The European Union Public License 1.2. The English version is included in the license file. Translations for all EU languages, each fully legally valid, can be found at the [EUPL](https://eupl.eu/) website.
