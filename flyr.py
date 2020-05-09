@@ -2,15 +2,16 @@
 
 # FIXME stop depending on PIL and nptyping
 
-import sys
-
-from io import BytesIO
-from nptyping import Array
-from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
+# Standard library imports
+import os
+from io import BytesIO, BufferedIOBase
 from math import sqrt, exp
+from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
 
+# Third party imports
 import numpy as np
-from PIL import Image, ImageFile
+from nptyping import Array
+from PIL import Image
 
 
 # Constants
@@ -35,11 +36,18 @@ chunk_metadata_length = (
 )
 
 
-def unpack(stream: BinaryIO):
-    flir_app1_stream = extract_flir_app1(stream)
-    flir_records = parse_flir_app1(flir_app1_stream)
-    thermal = parse_thermal(flir_app1_stream, flir_records)
-    print(thermal)
+def unpack(path_or_stream: Union[str, BinaryIO]) -> Array[float, ..., ...]:
+    if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
+        with open(path_or_stream, "rb") as flirh:
+            return unpack(flirh)
+    elif isinstance(path_or_stream, BufferedIOBase):
+        stream = path_or_stream
+        flir_app1_stream = extract_flir_app1(stream)
+        flir_records = parse_flir_app1(flir_app1_stream)
+        thermal = parse_thermal(flir_app1_stream, flir_records)
+        return thermal
+    else:
+        raise ValueError("Incorrect input")  # TODO improved error message
 
 
 def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
@@ -241,7 +249,7 @@ def parse_flir_record_metadata(
 
 
 def extract_optical(stream: BinaryIO) -> Array[int, ..., ..., ...]:
-    pass
+    pass  # TODO write optical data extractor
 
 
 def parse_raw_data(
@@ -249,13 +257,15 @@ def parse_raw_data(
 ) -> Tuple[int, int, Array[int, ..., ...]]:
     (entry_idx, _, offset, length) = metadata
     stream.seek(offset)
+
+    # from PIL import ImageFile  # Uncomment to enable loading corrupt PNGs
     # ImageFile.LOAD_TRUNCATED_IMAGES = True
 
-    stream.seek(2, 1)  # Skip first two bytes
+    stream.seek(2, 1)  # Skip first two bytes, TODO Explain the why of the skip
     width = int.from_bytes(stream.read(2), "little")
     height = int.from_bytes(stream.read(2), "little")
 
-    stream.seek(offset + 2 * 16)
+    stream.seek(offset + 2 * 16)  # TODO document why 2 * 16
     # data_format = stream.read(4)  # TODO Use format to support different FLIRs
     # print(width, height, type)
     # stream.seek(offset + 2*16)
@@ -416,9 +426,13 @@ def raw2temp(
 
 
 if __name__ == "__main__":
-    file_path = "/home/anieuwland/Afbeeldingen/FLIR9139.jpg"
-    if len(sys.argv) > 1:
-        file_path = sys.argv[1]
+    import sys
 
-    with open(file_path, "rb") as flirh:
-        unpack_flir(flirh)
+    if not len(sys.argv) == 2:
+        print("Usage: flyr.py <path_to_flir_file>")
+        exit()
+
+    # TODO Do something useful when called as script
+    file_path = sys.argv[1]
+    thermal = unpack(file_path)
+    print(thermal)
