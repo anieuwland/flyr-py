@@ -21,12 +21,12 @@ def test():
             print("Attempting to unpack {}".format(file_name), end="\r")
             thermal = flyr.unpack(file_data)
             try:
-                success, avg_diff = verify_thermal(subject, thermal)
+                success, avg_diff, grt_diff = verify_thermal(subject, thermal)
                 
                 if success:
-                    print("\033[1;32mSUCCESS\033[0m unpacked thermal data from {} (average difference: {})".format(file_name, avg_diff), end="\r")
+                    print("\033[1;32mSUCCESS\033[0m unpacked thermal data from {} (greatest difference: {} °C)".format(file_name, grt_diff), end="\r")
                 else:
-                    print("\033[1;31mFAILURE\033[0m for {}: different temperatures! Average difference: {})".format(file_name, avg_diff), end="\r")
+                    print("\033[1;31mFAILURE\033[0m for {}: Different temperatures! Average difference: {} °C. Greatest difference: {} °C".format(file_name, avg_diff, grt_diff), end="\r")
             except Exception as e:
                 print("\033[1;31mFAILURE\033[0m for {} verifying thermal data".format(file_name), end="\r")
                 print(e)
@@ -50,13 +50,14 @@ def verify_thermal(
     thermal_fie = fie.get_thermal_np()
 
     count = thermal_flyr.shape[0] * thermal_flyr.shape[1]
-    avg_diff = np.sum(thermal_flyr - thermal_fie) / count
-    avg_diff = np.abs(avg_diff)
+    diffs = np.abs(thermal_flyr - thermal_fie)
+    avg_diff = diffs.sum() / count
 
     return (
-        np.all((thermal_flyr - thermal_fie) < 0.1)
+        np.all(diffs < 0.1)
         and thermal_flyr.shape == thermal_fie.shape,
         avg_diff,
+        diffs.max()
     )
     
 
