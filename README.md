@@ -2,29 +2,62 @@
 
 Flyr is a library for extracting thermal data from FLIR images, fully written in and for Python.
 
+Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
+
+* Faster decoding because no new process needs to be and in-memory data does not need to be written to a file
+* Easier and robust installation and deployment, because `flyr.py` is not an external executable
+* Simpler use (in my opinion): simply call `thermal = flyr.unpack(flir_file_path)` and done
+
 ## Installation
 
 Currently, Flyr is not on Pypi yet. Install it by downloading `flyr.py` and putting it in your project director.
 
-Flyr depends on two external packages, both installable through pip: `pip install nptyping pillow`. Pillow does the conversion from PNG file to an array, nptyping allows for high quality typing annotations.
+Flyr depends on two external packages, both installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from PNG file to an array, nptyping allows for high quality array type annotations.
 
 ## Usage
-Open FLIR file in binary mode for reading and call `flyr.unpack`.
+Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data. Alternatively, first open the file in binary mode for reading and and pass the the file handle to `flyr.unpack`.
 
 ```python
 import flyr
 
 flir_path = "/path/to/FLIR9121.jpg"  
-with open(flir_path, "rb") as flir_handle:  # in binary mode!
-	thermal = flyr.unpack(flir_handle)  # returns numpy array
+thermal = flyr.unpack(flir_path)  # Reading directly
+
+with open(flir_path, "rb") as flir_handle:  # In binary mode!
+	thermal = flyr.unpack(flir_handle)  # Reading from file handle
 ```
 
 Alternatively, if you already have the file in memory as a `BytesIO`, you can directly call `flyr.unpack` on that byte stream.
 
+Lastly, flyr.py can be run as a script to unpack a single image:
+
+```shell
+$ ./flyr.py ./FLIR123l.jpg
+```
+
+## Status
+Currently this library has been tested to work with:
+
+* FLIR E5
+* FLIR E8XT
+* FLIR E53
+* FLIR E60BX
+* FLIR E75
+* FLIR T630SC
+* FLIR T660
+* FLIR Thermocam B400
+
+However, the library is still in an early phase and lacks robust handling of inconsistent files. When it encounters such an image it immediately gives up raising a ValueError, while it could also do a best effort attempt to extract anyway. This is planned.
+
+Camera's found not to work (yet):
+
+* FLIR One
+
 ## Contributing
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
 
-Please make sure to update tests as appropriate.
+## Acknowledgements
+This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format and other projects taking the first steps to making such images extractable in Python.
 
 ## License
 [MIT](https://choosealicense.com/licenses/mit/)
