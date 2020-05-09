@@ -37,6 +37,22 @@ chunk_metadata_length = (
 
 
 def unpack(path_or_stream: Union[str, BinaryIO]) -> Array[float, ..., ...]:
+    """ Unpacks the FLIR image, meaning that it will return the thermal data
+        embedded in the image.
+
+        Arguments
+        ---------
+        path_or_stream : Union[str, BinaryIO]
+            Either a path (string) to a FLIR file, or a byte stream such as
+            BytesIO or file opened as `open(file_path, "rb")`.
+
+        Returns
+        -------
+        Array[float, ..., ...]
+            When successful, a numpy array of floats that is the temperature in
+            celsius. The dimensions depend on the original image's size, but the
+            first axis holds the height and the second the width.
+    """
     if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
         with open(path_or_stream, "rb") as flirh:
             return unpack(flirh)
