@@ -1,10 +1,9 @@
 # Flyr
-
-Flyr is a library for extracting thermal data from FLIR images, fully written in and for Python.
+Flyr is a library extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.
 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 
-* Faster decoding because no new process needs to be and in-memory data does not need to be written to a file
+* Faster decoding because no new process needs to be started and in-memory data does not need to be communicated to this other process
 * Easier and robust installation and deployment, because `flyr.py` is not an external executable
 * Simpler use (in my opinion): simply call `thermal = flyr.unpack(flir_file_path)` and done
 
@@ -14,7 +13,7 @@ Flyr is installable through PyPi: `pip install flyr`.
 
 Alternatively, download flyr.py and include in your source tree.
 
-Flyr depends on two external packages, both installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from PNG file to an array, nptyping allows for high quality array type annotations.
+Flyr depends on three external packages, all installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from PNG file to an array, nptyping allows for high quality array type annotations. Numpy provides the two dimensional array type containing the thermal data.
 
 ## Usage
 Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data. Alternatively, first open the file in binary mode for reading and and pass the the file handle to `flyr.unpack`.
@@ -59,7 +58,7 @@ Camera's found not to work (yet):
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
 
 ## Acknowledgements
-This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format and other projects taking the first steps to making such images extractable in Python.
+This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format.
 
 ## License
-[MIT](https://choosealicense.com/licenses/mit/)
+Flyr is licensed under [The European Union Public License](https://eupl.eu/) 1.2.
