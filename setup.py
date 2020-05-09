@@ -3,17 +3,17 @@ from distutils.core import setup
 setup(
     name = 'flyr',
     packages = ['flyr'],
-    version = '0.1',
+    version = '0.4',
     license='EUPL v1.2',
     description = 'Flyr is a thermal data extractor for FLIR image written fully in Python, without depending on ExifTool.',
     author = 'Arthur Nieuwland',
     author_email = 'anieuwland@nimmerfort.eu',
     url = 'https://bitbucket.org/nimmerwoner/flyr/',
-    project_urls = [
+    project_urls = {
         'Issues': 'https://bitbucket.org/nimmerwoner/flyr/issues?status=new&status=open',
         'Releases': 'https://bitbucket.org/nimmerwoner/flyr/downloads/',
         'Author website': 'http://nimmerfort.eu'
-    ]
+    },
     download_url = 'https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-v0.1.tar.gz',
     keywords = ['flir', 'thermography'],
     install_requires=[
@@ -21,6 +21,7 @@ setup(
         'nptyping',
         'pillow',
     ],
+    python_requires='>=3.5',
     classifiers=[
         'Development Status :: 4 - Beta',
         'Intended Audience :: Developers',
