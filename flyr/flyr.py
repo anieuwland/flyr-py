@@ -6,7 +6,6 @@
 import os
 import struct
 from io import BytesIO, BufferedIOBase
-from math import sqrt, exp
 from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
 
 # Third party imports
@@ -194,9 +193,8 @@ def parse_thermal(
 
     thermogram.raw_data = raw_data
     thermogram.camera_info = camera_info
-    thermogram.thermal = raw2temp(raw_data, **camera_info)  # FIXME to class
     
-    return thermogram.thermal  # FIXME
+    return thermogram.celsius  # FIXME
 
 
 def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
@@ -347,95 +345,22 @@ def parse_camera_info(
     # Create result dictionary
     float_from_bytes = lambda v: struct.unpack("f", v)[0]
     camera_info = {
-        "E": float_from_bytes(emissivity),
-        "OD": float_from_bytes(object_distance),
-        "RTemp": float_from_bytes(refl_app_temp) - 273.15,
-        "ATemp": float_from_bytes(atmos_temp) - 273.15,
-        "IRWTemp": float_from_bytes(ir_window_temp) - 273.15,
-        "IRT": float_from_bytes(ir_window_transm),
-        "RH": float_from_bytes(rel_humidity) * 100,
-        "PR1": float_from_bytes(planck_r1),
-        "PB": float_from_bytes(planck_b),
-        "PF": float_from_bytes(planck_f),
-        "PO": struct.unpack("i", planck_o)[0],
-        "PR2": float_from_bytes(planck_r2),
+        "emissivity": float_from_bytes(emissivity),
+        "object_distance": float_from_bytes(object_distance),
+        "atmospheric_temperature": float_from_bytes(atmos_temp),
+        "ir_window_temperature": float_from_bytes(ir_window_temp),
+        "ir_window_transmission": float_from_bytes(ir_window_transm),
+        "reflected_apparent_temperature": float_from_bytes(refl_app_temp),
+        "relative_humidity": float_from_bytes(rel_humidity),
+        "planck_r1": float_from_bytes(planck_r1),
+        "planck_r2": float_from_bytes(planck_r2),
+        "planck_b": float_from_bytes(planck_b),
+        "planck_f": float_from_bytes(planck_f),
+        "planck_o": struct.unpack("i", planck_o)[0],
     }
 
     # Filter out zero values    
     return { k: v for k, v in camera_info.items() if v }
-
-
-def raw2temp(
-    raw,
-    E=1,
-    OD=1,
-    RTemp=20,
-    ATemp=20,
-    IRWTemp=20,
-    IRT=1,
-    RH=50,
-    PR1=21106.77,
-    PB=1501,
-    PF=1,
-    PO=-7340,
-    PR2=0.012545258,
-):
-    """
-    convert raw values from the flir sensor to temperatures in C
-    # this calculation has been ported to python from
-    # https://github.com/gtatters/Thermimage/blob/master/R/raw2temp.R
-    # a detailed explanation of what is going on here can be found there
-    """
-
-    # constants
-    ATA1 = 0.006569
-    ATA2 = 0.01262
-    ATB1 = -0.002276
-    ATB2 = -0.00667
-    ATX = 1.9
-
-    # transmission through window (calibrated)
-    emiss_wind = 1 - IRT
-    refl_wind = 0
-
-    # transmission through the air
-    h2o = (RH / 100) * exp(
-        1.5587
-        + 0.06939 * (ATemp)
-        - 0.00027816 * (ATemp) ** 2
-        + 0.00000068455 * (ATemp) ** 3
-    )
-    tau1 = ATX * exp(-sqrt(OD / 2) * (ATA1 + ATB1 * sqrt(h2o))) + (1 - ATX) * exp(
-        -sqrt(OD / 2) * (ATA2 + ATB2 * sqrt(h2o))
-    )
-    tau2 = ATX * exp(-sqrt(OD / 2) * (ATA1 + ATB1 * sqrt(h2o))) + (1 - ATX) * exp(
-        -sqrt(OD / 2) * (ATA2 + ATB2 * sqrt(h2o))
-    )
-
-    # radiance from the environment
-    raw_refl1 = PR1 / (PR2 * (exp(PB / (RTemp + 273.15)) - PF)) - PO
-    raw_refl1_attn = (1 - E) / E * raw_refl1
-    raw_atm1 = PR1 / (PR2 * (exp(PB / (ATemp + 273.15)) - PF)) - PO
-    raw_atm1_attn = (1 - tau1) / E / tau1 * raw_atm1
-    raw_wind = PR1 / (PR2 * (exp(PB / (IRWTemp + 273.15)) - PF)) - PO
-    raw_wind_attn = emiss_wind / E / tau1 / IRT * raw_wind
-    raw_refl2 = PR1 / (PR2 * (exp(PB / (RTemp + 273.15)) - PF)) - PO
-    raw_refl2_attn = refl_wind / E / tau1 / IRT * raw_refl2
-    raw_atm2 = PR1 / (PR2 * (exp(PB / (ATemp + 273.15)) - PF)) - PO
-    raw_atm2_attn = (1 - tau2) / E / tau1 / IRT / tau2 * raw_atm2
-
-    raw_obj = (
-        raw / E / tau1 / IRT / tau2
-        - raw_atm1_attn
-        - raw_atm2_attn
-        - raw_wind_attn
-        - raw_refl1_attn
-        - raw_refl2_attn
-    )
-
-    # temperature from radiance
-    temp_celcius = PB / np.log(PR1 / (PR2 * (raw_obj + PO)) + PF) - 273.15
-    return temp_celcius
 
 
 if __name__ == "__main__":

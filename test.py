@@ -13,59 +13,66 @@ from nptyping import Array
 from flirimageextractor import FlirImageExtractor
 
 
-def test():
+def go():
+    subjects = [args.thermogram] if args.thermogram else define_test_subjects()
+    
+    for subject in subjects:
+        file_data, file_name = get_subject(subject)
+        test(file_data, file_name)
+
+
+def test(file_data: BinaryIO, file_name: str):
     msg_attempting = "Attempting to unpack {}"
-    msg_success = "\033[1;32mSUCCESS\033[0m unpacked thermal data from {} (greatest difference: {} °C)"
+    msg_success = "\033[1;32mSUCCESS\033[0m unpacked correct thermal data from {} (greatest difference: {} °C)"
     msg_unequal = "\033[1;31mFAILURE\033[0m for {}: Different temperatures! Average difference: {} °C. Greatest difference: {} °C"
     msg_err_verif = "\033[1;31mFAILURE\033[0m for {} verifying thermal data"
     msg_err_unpack = "\033[1;31mFAILURE\033[0m on {} during unpacking"
     msg_err_other = "\033[1;31mFAILURE\033[0m on {} because {}"
-
-    subjects = define_test_subjects()
     
-    for subject in subjects:
-        file_data, file_name = get_subject(subject)
-        try:
-            print(msg_attempting.format(file_name), end="\r")
-            thermal = flyr.unpack(file_data)
-            try:
-                success, avg_diff, grt_diff = verify_thermal(subject, thermal)
-                
-                if success:
-                    print(msg_success.format(file_name, grt_diff), end="\r")
-                else:
-                    print(msg_unequal.format(file_name, avg_diff, grt_diff), end="\r")
-            except Exception as e:
-                print(msg_err_verif.format(file_name), end="\r")
-                print(e)
-                
-        except ValueError:
-            print(msg_err_unpack.format(file_name), end="\r")
-        except Exception as e:
-            print(msg_err_other.format(file_name, e), end="\r")
-            
+    try:
+        print(msg_attempting.format(file_name), end="\r")
+        file_data.seek(0)
+        t_flyr = flyr.unpack(file_data)
+        file_data.seek(0)
+        t_fie = FlirImageExtractor()
+        t_fie.process_image(file_data)
         
-        print()
+        try:
+            success, avg_diff, grt_diff = verify_thermal(t_flyr, t_fie)
+            #success, avg_diff, grt_diff = True, 0.0, 0.0
+            
+            if success:
+                print(msg_success.format(file_name, grt_diff), end="\r")
+            else:
+                print(
+                    msg_unequal.format(file_name, avg_diff, grt_diff),
+                    end="\r"
+                )
+        except Exception as e:
+            print(msg_err_verif.format(file_name), end="\r")
+            print(e)
+            
+    except ValueError:
+        print(msg_err_unpack.format(file_name), end="\r")
+    except Exception as e:
+        print(msg_err_other.format(file_name, e), end="\r")
+    print()
 
 
 def verify_thermal(
-    url: str, thermogram: FlyrThermogram
+    thermogram: FlyrThermogram, extractor: FlirImageExtractor
 ) -> Tuple[bool, float]:
-    file_name, file_path = formulate_file_paths(url)
-    
     # Extract with FlirImageExtractor
-    fie = FlirImageExtractor()
-    fie.process_image(file_path)
-    thermal_fie = fie.get_thermal_np()
+    thermal_fie = extractor.get_thermal_np()
 
     # Calculate differences
-    thermal_flyr = thermogram.thermal
+    thermal_flyr = thermogram.celsius
     count = thermal_flyr.shape[0] * thermal_flyr.shape[1]
     diffs = np.abs(thermal_flyr - thermal_fie)
     avg_diff = diffs.sum() / count
     
     return (
-        np.all(diffs < 0.1)
+        np.all(diffs < 0.0005)
         #and test_info(fie.meta, thermogram.camera_info)
         #and np.all(fie.thermal_np_raw == thermogram.raw_data)
         and thermal_flyr.shape == thermal_fie.shape,
@@ -74,8 +81,12 @@ def verify_thermal(
     )
     
 
-def get_subject(url: str) -> Tuple[BinaryIO, str]:
-    file_name, file_path = formulate_file_paths(url)
+def get_subject(src: str) -> Tuple[BinaryIO, str]:
+    if os.path.isfile(src):
+        file_name = src.rsplit("/", 1)[-1]
+        file_path = src
+    else:
+        file_name, file_path = formulate_file_paths(src)
     
     if os.path.isfile(file_path):
         print("Reading {}".format(file_name), end="\r")
@@ -88,13 +99,8 @@ def get_subject(url: str) -> Tuple[BinaryIO, str]:
 
 
 def formulate_file_paths(url: str) -> Tuple[str, str]:
-    file_dir = "/tmp"
-    if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]):
-        file_dir = sys.argv[1]
-    
     file_name = url.rsplit("/", 1)[-1]
-    file_path = os.path.join(file_dir, file_name)
-    
+    file_path = os.path.join(args.dir, file_name)
     return file_name, file_path
 
 
@@ -190,4 +196,22 @@ def define_test_subjects() -> List[str]:
 
 
 if __name__ == "__main__":
-    test()
+    from argparse import ArgumentParser
+    
+    parser = ArgumentParser()
+    parser.add_argument(
+        "--dir", 
+        help="""
+Directory where test thermograms are downloaded to / loaded from. Only works
+with predefined thermograms. To test with custom files, use --thermogram
+""",
+        default="/tmp"
+    )
+    parser.add_argument(
+        "--thermogram", 
+        help="Path to specific file to test",
+        default=None
+    )
+    args = parser.parse_args()
+    
+    go()

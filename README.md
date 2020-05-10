@@ -23,10 +23,14 @@ Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data.
 import flyr
 
 flir_path = "/path/to/FLIR9121.jpg"  
-thermal = flyr.unpack(flir_path)  # Reading directly
+thermogram = flyr.unpack(flir_path)  # Reading directly
 
 with open(flir_path, "rb") as flir_handle:  # In binary mode!
-	thermal = flyr.unpack(flir_handle)  # Reading from file handle
+	thermogram = flyr.unpack(flir_handle)  # Reading from file handle
+	
+# Temperatures available in Kelvin and in Celsius
+thermal = thermogram.celsius
+thermal = thermogram.kelvin 
 ```
 
 Alternatively, if you already have the file in memory as a `BytesIO`, you can directly call `flyr.unpack` on that byte stream.
@@ -60,6 +64,8 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 
 ## Acknowledgements
 This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format.
+[Previous work](https://github.com/Nervengift/read_thermal.py) in Python must
+also be acknowledged for creating a workable solution.
 
 ## License
 Flyr is licensed under The European Union Public License 1.2. The English version is included in the license file. Translations for all EU languages, each fully legally valid, can be found at the [EUPL](https://eupl.eu/) website.
