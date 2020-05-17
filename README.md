@@ -22,15 +22,15 @@ Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data.
 ```python
 import flyr
 
-flir_path = "/path/to/FLIR9121.jpg"  
+flir_path = "/path/to/FLIR9121.jpg"
 thermogram = flyr.unpack(flir_path)  # Reading directly
 
 with open(flir_path, "rb") as flir_handle:  # In binary mode!
 	thermogram = flyr.unpack(flir_handle)  # Reading from file handle
-	
+
 # Temperatures available in Kelvin and in Celsius
 thermal = thermogram.celsius
-thermal = thermogram.kelvin 
+thermal = thermogram.kelvin
 ```
 
 Alternatively, if you already have the file in memory as a `BytesIO`, you can directly call `flyr.unpack` on that byte stream.
