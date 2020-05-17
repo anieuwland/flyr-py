@@ -105,7 +105,10 @@ def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
     chunks: Dict[int, bytes] = {}
     while True:
         b = stream.read(1)
-        if not b == segment_sep:
+        if b == b"":
+            break
+
+        if b != segment_sep:
             continue
 
         parsed_chunk = parse_flir_chunk(stream, chunks_count)
@@ -144,13 +147,15 @@ def parse_flir_chunk(
     #
     # Meaning: Exif APP1, 65534 long, FLIR chunk 1 out of 12
     marker = stream.read(chunk_app1_bytes_count)
-    length = int.from_bytes(stream.read(chunk_length_bytes_count), "big")
+
+    length_bytes = stream.read(chunk_length_bytes_count)
+    length = int.from_bytes(length_bytes, "big")
     length -= chunk_metadata_length
     magic_flir = stream.read(chunk_magic_bytes_count)
 
     if not (marker == app1_marker and magic_flir == magic_flir_def):
         # Seek back to just after byte b and continue searching for chunks
-        stream.seek(-chunk_partial_metadata_length, 1)
+        stream.seek(-len(marker) - len(length_bytes) - len(magic_flir), 1)
         return None
 
     stream.seek(1, 1)  # skip 1 byte, unsure what it is for
