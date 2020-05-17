@@ -189,9 +189,9 @@ def define_test_subjects() -> List[str]:
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_2.jpg",
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_3.jpg",
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_4.jpg",
-        #"https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
-        #"https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
-        #"https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
+        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
+        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
+        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
     ]
 
 
