@@ -43,8 +43,8 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
     """ Unpacks the FLIR image, meaning that it will return the thermal data
         embedded in the image.
 
-        Arguments
-        ---------
+        Parameters
+        ----------
         path_or_stream : Union[str, BinaryIO]
             Either a path (string) to a FLIR file, or a byte stream such as
             BytesIO or file opened as `open(file_path, "rb")`.
