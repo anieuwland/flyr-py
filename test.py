@@ -93,7 +93,7 @@ def get_subject(src: str) -> Tuple[BinaryIO, str]:
         file_data = read(file_path)
     else:
         print("Downloading {}".format(file_name), end="\r")
-        file_data = download(url, file_path)
+        file_data = download(src, file_path)
         
     return (file_data, file_name)
 
