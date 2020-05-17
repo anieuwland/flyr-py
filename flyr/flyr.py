@@ -60,13 +60,11 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
         with open(path_or_stream, "rb") as flirh:
             return unpack(flirh)
     elif isinstance(path_or_stream, BufferedIOBase):
-        thermogram = FlyrThermogram()
-        
         stream = path_or_stream
         flir_app1_stream = extract_flir_app1(stream)
         flir_records = parse_flir_app1(flir_app1_stream)
-        parse_thermal(flir_app1_stream, flir_records, thermogram)
-        
+        thermogram = parse_thermal(flir_app1_stream, flir_records)
+
         return thermogram
     else:
         raise ValueError("Incorrect input")  # TODO improved error message
@@ -74,23 +72,23 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
 
 def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
     """ Extracts the FLIR APP1 bytes.
-    
+
         Parameters
         ---------
         stream : BinaryIO
             A full bytes stream of a JPEG file, expected to be a FLIR file.
-        
+
         Raises
         ------
         ValueError
-            When the file is invalid in one the next ways, a 
+            When the file is invalid in one the next ways, a
             ValueError is thrown.
-            
+
             * File is not a JPEG
             * A FLIR chunk number occurs more than once
             * The total chunks count is inconsistent over multiple chunks
             * No APP1 segments are successfully parsed
-        
+
         Returns
         -------
         BinaryIO
@@ -183,10 +181,8 @@ def parse_flir_chunk(
 
 
 def parse_thermal(
-    stream: BinaryIO, 
-    records: Dict[int, Tuple[int, int, int, int]],
-    thermogram: FlyrThermogram,  # out variable
-) -> Array[float, ..., ...]:
+    stream: BinaryIO, records: Dict[int, Tuple[int, int, int, int]]
+) -> FlyrThermogram:
     # FIXME Support formats other than subtype == PNG
     RECORD_IDX_RAW_DATA = 1
     RECORD_IDX_CAMERA_INFO = 32
@@ -196,10 +192,8 @@ def parse_thermal(
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
     camera_info = parse_camera_info(stream, camera_info_md)
 
-    thermogram.raw_data = raw_data
-    thermogram.camera_info = camera_info
-    
-    return thermogram.celsius  # FIXME
+    thermogram = FlyrThermogram(raw_data, camera_info)
+    return thermogram
 
 
 def parse_flir_app1(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]:
@@ -364,8 +358,8 @@ def parse_camera_info(
         "planck_o": struct.unpack("i", planck_o)[0],
     }
 
-    # Filter out zero values    
-    return { k: v for k, v in camera_info.items() if v }
+    # Filter out zero values
+    return {k: v for k, v in camera_info.items() if v}
 
 
 if __name__ == "__main__":

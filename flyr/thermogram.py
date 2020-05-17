@@ -1,21 +1,47 @@
 from math import sqrt, exp, fsum
+from typing import Optional, Dict, Any
 
 import numpy as np
 from nptyping import Array
 
 
 class FlyrThermogram:
-    optical = None  # Optional[Array[int, ..., ..., 3]]
-    raw_data = None  # Optional[Array[int, ..., ..., ...]]
-    camera_info = None  # Optional[Dict[str, Any]]
+    thermal = None  # type: Array[int, ..., ..., ...]
+    optical = None  # type: Optional[Array[int, ..., ..., 3]]
+    metadata = None  # type: Dict[str, Any]
 
-    _kelvin = None  # Optional[Array[float, ..., ...]]
-    _celsius = None  # Optional[Array[float, ..., ...]]
+    _kelvin = None  # type: Optional[Array[float, ..., ...]]
+    _celsius = None  # type: Optional[Array[float, ..., ...]]
+
+    def __init__(
+        self,
+        thermal: Array[float, ..., ...],
+        metadata: Dict[str, Any],
+        optical: Array[int, ..., ..., 3] = None,
+    ):
+        """ Initialize a new instance of this class. The raw thermal data and
+            the accompanying metadata to correctly interpret this data are
+            required.
+
+            Parameters
+            ----------
+            thermal : Array[float, ..., ...]
+                A 2D numpy array of floats. This is the raw thermal data as it
+                is stored in the FLIR file.
+            metadata : Dict[str, Any]
+                A dictionary with physical parameters to interpret the raw
+                thermal data.
+            optical : Array[int, ..., ..., 3]
+                A 3D numpy array of floats, with the channels on the third axis.
+                This is an RGB array of the image.
+        """
+        self.thermal = thermal  # Raw thermal data
+        self.metadata = metadata
 
     @property
     def kelvin(self):
         if self._kelvin is None:
-            self._kelvin = self.raw_to_kelvin(**self.camera_info)
+            self._kelvin = self.raw_to_kelvin(**self.metadata)
         return self._kelvin
 
     @property
@@ -42,7 +68,7 @@ class FlyrThermogram:
         """ Use the details camera info metadata to translate the raw
             temperatures to °Kelvin.
 
-            The method is expected to be called with the `camera_info` object
+            The method is expected to be called with the `metadata` member
             variable as its key words arguments, e.g.
             `raw_to_kelvin(**self.camera_info)`. Missing values are filled with
             the parameters' default values.
@@ -76,11 +102,11 @@ class FlyrThermogram:
         # Constants
         # TODO? Verify these values are constants. They are different in the
         # file flir_e53_1.jpg for example.
-        ATA1 = 0.006569   # atmospheric transmission alpha 1
-        ATA2 = 0.01262    # atmospheric transmission alpha 2
+        ATA1 = 0.006569  # atmospheric transmission alpha 1
+        ATA2 = 0.01262  # atmospheric transmission alpha 2
         ATB1 = -0.002276  # atmospheric transmission beta 1
-        ATB2 = -0.00667   # atmospheric transmission beta 2
-        ATX = 1.9         # atmospheric transmission x
+        ATB2 = -0.00667  # atmospheric transmission beta 2
+        ATX = 1.9  # atmospheric transmission x
 
         # Transmission through window (calibrated)
         emiss_wind = 1 - ir_window_transmission
@@ -130,7 +156,7 @@ class FlyrThermogram:
             ]
         )
 
-        raw_obj = self.raw_data.astype(float)
+        raw_obj = self.thermal.astype(np.float)
         raw_obj /= emissivity * tau1 * ir_window_transmission * tau2
         raw_obj -= subtraction
 
