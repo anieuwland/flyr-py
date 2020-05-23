@@ -1,5 +1,5 @@
-ChangeLog
-=========
+Flyr ChangeLog
+==============
 
 ## [0.4.6] - unreleased
 - Fixed bug where Flyr got into endless loop unpacking certain files.

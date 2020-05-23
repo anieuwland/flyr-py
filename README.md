@@ -10,7 +10,7 @@ Other solutions are wrappers around ExifTool to actually do the hard part of ext
 
 ## Installation
 
-Flyr is installable through PyPi: `pip install flyr`.
+Flyr is installable from [PyPi](https://pypi.org/project/flyr/): `pip install flyr`.
 
 Alternatively, download flyr.py and include in your source tree.
 
