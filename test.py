@@ -24,7 +24,7 @@ def go():
 def test(file_data: BinaryIO, file_name: str):
     msg_attempting = "Attempting to unpack {}"
     msg_success = "\033[1;32mSUCCESS\033[0m unpacked correct thermal data from {} (greatest difference: {} °C)"
-    msg_unequal = "\033[1;31mFAILURE\033[0m for {}: Different temperatures! Average difference: {} °C. Greatest difference: {} °C"
+    msg_unequal = "\033[1;33mUNEQUAL\033[0m for {}: Different temperatures! Average difference: {} °C. Greatest difference: {} °C"
     msg_err_verif = "\033[1;31mFAILURE\033[0m for {} verifying thermal data"
     msg_err_unpack = "\033[1;31mFAILURE\033[0m on {} during unpacking"
     msg_err_other = "\033[1;31mFAILURE\033[0m on {} because {}"

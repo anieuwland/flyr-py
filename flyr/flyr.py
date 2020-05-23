@@ -337,6 +337,13 @@ def parse_camera_info(
     planck_b = stream.read(4)
     planck_f = stream.read(4)
 
+    stream.seek(offset + 112)
+    atmospheric_trans_alpha1 = stream.read(4)
+    atmospheric_trans_alpha2 = stream.read(4)
+    atmospheric_trans_beta1 = stream.read(4)
+    atmospheric_trans_beta2 = stream.read(4)
+    atmospheric_trans_x = stream.read(4)
+
     stream.seek(offset + 776)
     planck_o = stream.read(4)
     planck_r2 = stream.read(4)
@@ -356,6 +363,11 @@ def parse_camera_info(
         "planck_b": float_from_bytes(planck_b),
         "planck_f": float_from_bytes(planck_f),
         "planck_o": struct.unpack("i", planck_o)[0],
+        "atmospheric_trans_alpha1": float_from_bytes(atmospheric_trans_alpha1),
+        "atmospheric_trans_alpha2": float_from_bytes(atmospheric_trans_alpha2),
+        "atmospheric_trans_beta1": float_from_bytes(atmospheric_trans_beta1),
+        "atmospheric_trans_beta2": float_from_bytes(atmospheric_trans_beta2),
+        "atmospheric_trans_x": float_from_bytes(atmospheric_trans_x),
     }
 
     # Filter out zero values
@@ -371,5 +383,5 @@ if __name__ == "__main__":
 
     # TODO Do something useful when called as script
     file_path = sys.argv[1]
-    thermal = unpack(file_path)
-    print(thermal)
+    celsius = unpack(file_path).celsius
+    print(celsius)

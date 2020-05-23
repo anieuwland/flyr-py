@@ -64,6 +64,11 @@ class FlyrThermogram:
         planck_b: float = 1501.0,
         planck_f: int = 1,
         planck_o: int = -7340,
+        atmospheric_trans_alpha1: float = 0.006569,
+        atmospheric_trans_alpha2: float = 0.01262,
+        atmospheric_trans_beta1: float = -0.002276,
+        atmospheric_trans_beta2: float = -0.00667,
+        atmospheric_trans_x: float = 1.9,
     ) -> Array[float, ..., ...]:
         """ Use the details camera info metadata to translate the raw
             temperatures to °Kelvin.
@@ -93,37 +98,38 @@ class FlyrThermogram:
             planck_b : float
             planck_f : float
             planck_o : int
+            atmospheric_trans_alpha1 : float
+            atmospheric_trans_alpha2 : float
+            atmospheric_trans_beta1 : float
+            atmospheric_trans_beta2 : float
+            atmospheric_trans_x : float
 
             Returns
             -------
             Array[float, ..., ...]
                 An array of float values with the °C unit
         """
-        # Constants
-        # TODO? Verify these values are constants. They are different in the
-        # file flir_e53_1.jpg for example.
-        ATA1 = 0.006569  # atmospheric transmission alpha 1
-        ATA2 = 0.01262  # atmospheric transmission alpha 2
-        ATB1 = -0.002276  # atmospheric transmission beta 1
-        ATB2 = -0.00667  # atmospheric transmission beta 2
-        ATX = 1.9  # atmospheric transmission x
-
         # Transmission through window (calibrated)
         emiss_wind = 1 - ir_window_transmission
         refl_wind = 0
 
         # Transmission through the air
-        h2o = relative_humidity * exp(
+        water = relative_humidity * exp(
             1.5587
             + 0.06939 * (atmospheric_temperature - 273.15)
             - 0.00027816 * (atmospheric_temperature - 273.17) ** 2
             + 0.00000068455 * (atmospheric_temperature - 273.15) ** 3
         )
 
-        term1 = exp(-sqrt(object_distance / 2) * (ATA1 + ATB1 * sqrt(h2o)))
-        term2 = exp(-sqrt(object_distance / 2) * (ATA2 + ATB2 * sqrt(h2o)))
-        tau1 = ATX * term1 + (1 - ATX) * term2
-        tau2 = ATX * term1 + (1 - ATX) * term2
+        def calc_atmos(alpha, beta):
+            term1 = -sqrt(object_distance / 2)
+            term2 = alpha + beta * sqrt(water)
+            return exp(term1 * term2)
+
+        atmos1 = calc_atmos(atmospheric_trans_alpha1, atmospheric_trans_beta1)
+        atmos2 = calc_atmos(atmospheric_trans_alpha2, atmospheric_trans_beta2)
+        tau1 = atmospheric_trans_x * atmos1 + (1 - atmospheric_trans_x) * atmos2
+        tau2 = atmospheric_trans_x * atmos1 + (1 - atmospheric_trans_x) * atmos2
 
         # Radiance from the environment
         def plancked(t):
