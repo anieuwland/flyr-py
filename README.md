@@ -4,9 +4,9 @@ Flyr is a library for extracting thermal data from FLIR images written fully in 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 
 * Faster decoding because no new process needs to be started and in-memory data does not need to be communicated to this other process
+* More accurate, because Flyr uses all of the metadata to translate the raw values into Kelvin, while other projects have a certain set hardcoded. The differences are often about 0.1°C, but can be as high as 0.6°C. Furthermore ExifTool rounds some of the values, while Flyr uses unrounded values from the metadata. The only starts mattering around the 6th decimal, so whether it matters is up for debate.
 * Easier and robust installation and deployment, because `flyr.py` is not an external executable
 * Arguably simpler use: no need to create a superfluous extraction object; simply call `thermal = flyr.unpack(flir_file_path)` and done
-* Arguably more accurate, because other Python packages uses ExifTool's rounded results, while Flyr uses the exact values specified in the metadata
 
 ## Installation
 
