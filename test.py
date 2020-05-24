@@ -3,7 +3,7 @@
 import os
 import sys
 from io import BytesIO
-from typing import Tuple, BinaryIO, List
+from typing import Tuple, BinaryIO, List, Optional
 from urllib.request import urlopen
 
 import flyr
@@ -14,14 +14,15 @@ from flirimageextractor import FlirImageExtractor
 
 
 def go():
-    subjects = [args.thermogram] if args.thermogram else define_test_subjects()
+    subjects = define_test_subjects(args.flir_samples)
+    subjects = [args.thermogram] if args.thermogram else subjects
 
     for subject in subjects:
         try:
             file_data, file_name = get_subject(subject)
             test(file_data, file_name)
-        except:
-            msg = "\033[1;31mFAILURE\033[0m for unknown reasons"
+        except Exception as e:
+            msg = "\033[1;31mFAILURE\033[0m because {}".format(e)
             print(msg)
 
 
@@ -161,41 +162,160 @@ def test_info(a, b) -> bool:
         return True
 
 
-def define_test_subjects() -> List[str]:
+def define_test_subjects(flir_samples_dir: Optional[str]) -> List[str]:
+    return (
+        flir_samples(flir_samples_dir)
+        if flir_samples_dir
+        else [
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e4_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e4_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e4_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e5_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e6_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e6_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e6_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e8xt_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e8xt_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e8xt_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e40_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e53_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e53_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e53_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e60bx_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e60bx_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e60bx_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e75_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e75_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e75_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t630sc_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t630sc_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t630sc_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_sc660_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t660_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t660_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t660_3.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_1.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_2.jpg",
+            "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_3.jpg",
+            # "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
+            # "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
+            # "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
+        ]
+    )
+
+
+def flir_samples(flir_samples_dir: str):
     return [
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e4_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e4_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e4_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e5_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e6_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e6_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e6_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e8xt_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e8xt_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e8xt_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e40_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e53_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e53_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e53_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e60bx_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e60bx_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e60bx_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e75_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e75_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_e75_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t630sc_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t630sc_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t630sc_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_sc660_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t660_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t660_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_t660_3.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_1.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_2.jpg",
-        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_thermocam_b400_3.jpg",
-        # "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
-        # "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
-        # "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
+        os.path.join(flir_samples_dir, sample)
+        for sample in [
+            "Air plane.jpg",
+            "Car.jpg",
+            "Disneyland.jpg",
+            "IR_0007.jpg",
+            "IR_0020.jpg",
+            "IR_0026.jpg",
+            "IR_0028.jpg",
+            "IR_0030.jpg",
+            "IR_0032.jpg",
+            "IR_0034.jpg",
+            "IR_0036.jpg",
+            "IR_0044.jpg",
+            "IR_0047.jpg",
+            "IR_0048.jpg",
+            "IR_0200.jpg",
+            "IR_0269.jpg",
+            "IR_0581.jpg",
+            "IR_0636.jpg",
+            "IR_2009-04-27_0007.jpg",
+            "IR_P640-7 Deg.jpg",
+            "Jet engine.jpg",
+            "Petronas Twin Towers.jpg",
+            "Statue.jpg",
+            "Volcano.jpg",
+            "Wasp nest.jpg",
+            "building/Apartments.jpg",
+            "building/Church.jpg",
+            "building/Missing Insulation.jpg",
+            "electrical/Fans.jpg",
+            "electrical/Power lines panorama.jpg",
+            "electrical/Radiators.jpg",
+            "electrical/Solar panels.jpg",
+            "electrical/Steel ladle.jpg",
+            "Multi Spectral/Building/Cold air exfiltrating from indoors on hot day.jpg",
+            "Multi Spectral/Building/Hot water pipe.jpg",
+            "Multi Spectral/Building/Ladder to roof.jpg",
+            "Multi Spectral/Building/Missing insulation on hot day.jpg",
+            "Multi Spectral/Building/Pipe in wall.jpg",
+            "Multi Spectral/Building/Shakes and window.jpg",
+            "Multi Spectral/Building/Siding and window.jpg",
+            "Multi Spectral/Building/Water heater.jpg",
+            "Multi Spectral/Building/Wet fireplace bricks.jpg",
+            "Multi Spectral/Electrical/Air compressor motor and belt.jpg",
+            "Multi Spectral/Electrical/Air compressor motor.jpg",
+            "Multi Spectral/Electrical/Fuses.jpg",
+            "Multi Spectral/Electrical/Indoor transformer.jpg",
+            "Multi Spectral/Electrical/Motors with gauges.jpg",
+            "Multi Spectral/Electrical/Panel.jpg",
+            "Multi Spectral/Electrical/Pump motors with gauges.jpg",
+            "Panorama/Attic/IR_0136.jpg",
+            "Panorama/Attic/IR_0137.jpg",
+            "Panorama/Attic/IR_0138.jpg",
+            "Panorama/House/IR_062603_019.jpg",
+            "Panorama/House/IR_062603_021.jpg",
+            "Panorama/House/IR_062603_023.jpg",
+            "Panorama/House (Side)/IR_0121.jpg",
+            "Panorama/House (Side)/IR_0122.jpg",
+            "Panorama/Houses/IR_0018.jpg",
+            "Panorama/Houses/IR_0019.jpg",
+            "Panorama/Houses/IR_0117.jpg",
+            "Panorama/Houses/IR_0118.jpg",
+            "Panorama/Houses/IR_0119.jpg",
+            "Panorama/Houses/IR_0124.jpg",
+            "Panorama/Houses/IR_0125.jpg",
+            "Panorama/Houses/IR_0126.jpg",
+            "Panorama/Houses/IR_0130.jpg",
+            "Panorama/Houses/IR_0131.jpg",
+            "Panorama/Roof Leak/IR_0106.jpg",
+            "Panorama/Roof Leak/IR_0107.jpg",
+            "Panorama/Roof Leak/IR_0108.jpg",
+            "Panorama/Roof Leak/IR_0109.jpg",
+            "Panorama/Roof Leak/IR_0110.jpg",
+            "Panorama/Roof Leak/IR_0111.jpg",
+            "Panorama/Substation 2/IR_0231.jpg",
+            "Panorama/Substation 2/IR_0232.jpg",
+            "Panorama/Substation 2/IR_0233.jpg",
+            "Panorama/Substation 2/IR_0234.jpg",
+            "Panorama/Substation 2/IR_0235.jpg",
+            "Panorama/Substation 2/IR_0236.jpg",
+            "Panorama/Substation 2/IR_0237.jpg",
+            "Panorama/Substation 2/IR_0238.jpg",
+            "Panorama/Substation 2/IR_0239.jpg",
+            "Panorama/Substation 2/IR_0240.jpg",
+            "Panorama/Substation 2/IR_0241.jpg",
+            "Panorama/Substation 2/IR_0242.jpg",
+            "Panorama/Substation 2/IR_0243.jpg",
+            "Panorama/Substation 2/IR_0244.jpg",
+            "Panorama/Substation 2/IR_0245.jpg",
+            "Panorama/Substation 2/IR_0246.jpg",
+            "Panorama/Substation 2/IR_0247.jpg",
+            "Panorama/Substation/Electrical_1.jpg",
+            "Panorama/Substation/Electrical_2.jpg",
+            "Panorama/Substation/Electrical_3.jpg",
+            "Panorama/Substation/Electrical_4.jpg",
+            "Panorama/Tower/IR_052903_059.jpg",
+            "Panorama/Tower/IR_052903_060.jpg",
+            "Panorama/Tower/IR_052903_061.jpg",
+            "Panorama/Transformer/IR_061303_031.jpg",
+            "Panorama/Transformer/IR_061303_032.jpg",
+            "Panorama/Water Damage/Leakage1_1.jpg",
+            "Panorama/Water Damage/Leakage1_2.jpg",
+            "Panorama/Water Damage/Leakage1_3.jpg",
+            "Panorama/Water Damage/Leakage1_4.jpg",
+            "science/Engine.jpg",
+            "science/Etna Luglio 2006.jpg",
+            "science/Plane.jpg",
+            "science/Test.jpg",
+        ]
     ]
 
 
@@ -213,6 +333,11 @@ with predefined thermograms. To test with custom files, use --thermogram
     )
     parser.add_argument(
         "--thermogram", help="Path to specific file to test", default=None
+    )
+    parser.add_argument(
+        "--flir_samples",
+        help="Path to the directory with the samples that come with FLIR Tools",
+        default=None,
     )
     args = parser.parse_args()
 

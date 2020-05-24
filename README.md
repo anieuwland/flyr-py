@@ -47,21 +47,36 @@ Currently this library has been tested to work with:
 * FLIR E4
 * FLIR E5
 * FLIR E6
+* FLIR E8
 * FLIR E8XT
 * FLIR E53
+* FLIR P60 (PAL)
 * FLIR E75
 * FLIR T630SC
 * FLIR T660
 
 However, the library is still in an early phase and lacks robust handling of inconsistent files. When it encounters such an image it immediately gives up raising a ValueError, while it could also do a best effort attempt to extract anyway. This is planned.
 
+Camera's that sometimes do and don't work:
+
+* FLIR ThermaCAM P640
+* FLIR ThermaCAM P660 West (more often doesn't than does)
+
 Camera's found not to work (yet):
 
 * FLIR E60BX
-* FLIR Thermocam B400
+* FLIR ThermoCAM B400
+* FLIR ThermaCAM SC640
+* FLIR ThermaCam SC660 WES
+* FLIR ThermaCAM T-400
+* FLIR S60 NTSC
+* FLIR SC620 Western
+* FLIR T400 (Western)
+* FLIR T640
+* FLIR P660
 
 ## Contributing
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change. Most help is currently needed supporting more models and testing against more pictures. Testing and developing for your own camera's images or FLIR Tools' samples is recommended.
 
 ## Acknowledgements
 This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format.
