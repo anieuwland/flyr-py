@@ -17,8 +17,12 @@ def go():
     subjects = [args.thermogram] if args.thermogram else define_test_subjects()
 
     for subject in subjects:
-        file_data, file_name = get_subject(subject)
-        test(file_data, file_name)
+        try:
+            file_data, file_name = get_subject(subject)
+            test(file_data, file_name)
+        except:
+            msg = "\033[1;31mFAILURE\033[0m for unknown reasons"
+            print(msg)
 
 
 def test(file_data: BinaryIO, file_name: str):
@@ -31,6 +35,7 @@ def test(file_data: BinaryIO, file_name: str):
 
     try:
         print(msg_attempting.format(file_name), end="\r")
+
         file_data.seek(0)
         t_flyr = flyr.unpack(file_data)
         file_data.seek(0)
@@ -202,6 +207,9 @@ def define_test_subjects() -> List[str]:
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_1.jpg",
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_2.jpg",
         "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_3.jpg",
+        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_pro_1.jpg",
+        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_one_pro_2.jpg",
+        "https://bitbucket.org/nimmerwoner/flyr/downloads/flir_sc660_1.jpg",
     ]
 
 
