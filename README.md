@@ -44,7 +44,9 @@ $ ./flyr.py ./FLIR123l.jpg
 ## Status
 Currently this library has been tested to work with:
 
+* FLIR E4
 * FLIR E5
+* FLIR E6
 * FLIR E8XT
 * FLIR E53
 * FLIR E75
@@ -55,7 +57,6 @@ However, the library is still in an early phase and lacks robust handling of inc
 
 Camera's found not to work (yet):
 
-* FLIR One
 * FLIR E60BX
 * FLIR Thermocam B400
 
