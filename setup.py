@@ -25,7 +25,7 @@ setup(
     },
     download_url="https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-0.4.6.tar.gz",
     keywords=["flir", "thermography"],
-    install_requires=["numpy", "nptyping", "pillow"],
+    install_requires=["numpy", "nptyping==0.3.1", "pillow"],
     python_requires=">=3.5",
     classifiers=[
         "Development Status :: 4 - Beta",

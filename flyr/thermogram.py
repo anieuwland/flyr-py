@@ -2,7 +2,10 @@ from math import sqrt, exp, fsum
 from typing import Optional, Dict, Any
 
 import numpy as np
+from PIL import Image
 from nptyping import Array
+
+import flyr.colormaps as cms
 
 
 class FlyrThermogram:
@@ -37,6 +40,73 @@ class FlyrThermogram:
         """
         self.thermal = thermal  # Raw thermal data
         self.metadata = metadata
+
+    def render(
+        self,
+        min_v: float = 0.0,
+        max_v: float = 100.0,
+        mode: str = "percentiles",  # or percentiles | span
+        palette: str = "grayscale",
+    ) -> Array[np.uint8, ..., ..., 3]:
+        """ Renders the thermogram to RGB with the given settings.
+
+            First the thermogram is normalized using the given interval and
+            mode. Then the palette is used to translate the values to colors.
+
+            Parameters
+            ----------
+            min_v: float. Is `0.0` by default.
+                All values below this value will be clipped to this value,
+                although the exact behaviour depends on the `mode`.
+                    When `mode='minmax'`, the `min_v` (and `max_v`) values
+                function directly as the thresholds to which the thermogram is
+                clipped.
+                    When mode='percentiles'` (default), then `min_v` and `max_v`
+                are interpreted as percentiles. First the values for those
+                percentiles are retrieved which are then used to clip the
+                thermogram as described when `mode='minmax'`.
+            max_v: float. Is `100.0` by default.
+                See the `min_v` for details on how it is interpreted.
+            mode: str. Options are 'percentiles' (default) and 'minmax'.
+                The mode variable decides the normalization method and
+                influences how `min_v` and `max_v` are used.
+            palette: str. Is `'grayscale'` by default.
+                The name of the color palette to use. Currently only grayscale
+                and jet are supported.
+
+            Returns
+            -------
+            Array[int, ..., ..., ...]
+                A three dimensional array of integers between 0 and 255,
+                representing an RGB render of the thermogram. Channels last.
+        """
+        assert min_v < max_v
+        normalizer = {  # Functions defined below
+            "minmax": norm_minmax,
+            "percentiles": norm_percentiles,
+        }
+        assert mode in normalizer.keys()
+        assert palette in ["grayscale", "jet"]
+
+        normalized = normalizer[mode](min_v, max_v, self.thermal)
+        if palette == "grayscale":
+            # Strategy for grayscale is very different from when using a map
+            rendered = (normalized * 255).astype(np.uint8)
+            outshape = rendered.shape + (3,)
+            repeated = np.broadcast_to(rendered[..., None], outshape)
+            return np.clip(repeated, 0, 255)  # return grayscale
+        return map_colors(normalized)  # return with color map
+
+    def render_pil(self, **kwargs):
+        """ Renders the thermogram, but returns a pillow Image object. See
+            `render()` for documentation on the parameters and other details.
+
+            Returns
+            -------
+            PIL.Image
+                A pillow Image of the rendered thermogram.
+        """
+        return Image.fromarray(self.render(**kwargs))
 
     @property
     def kelvin(self):
@@ -171,3 +241,53 @@ class FlyrThermogram:
         raw_obj *= planck_r2
         planck_term = planck_r1 / raw_obj + planck_f
         return planck_b / np.log(planck_term)
+
+
+def norm_minmax(
+    min_t: float, max_t: float, thermal: Array[float, ..., ...]
+) -> Array[float, ..., ...]:
+    assert min_t < max_t
+    return (thermal - min_t) / (max_t - min_t)
+
+
+def norm_percentiles(
+    min_p: float, max_p: float, thermal: Array[float]
+) -> Array[float, ..., ...]:
+    assert 0 <= min_p < max_p <= 100
+    return norm_minmax(
+        np.percentile(thermal, min_p), np.percentile(thermal, max_p), thermal
+    )
+
+
+def map_colors(thermal: Array[float, ..., ...]) -> Array[np.uint8, ..., ..., 3]:
+    """ Colors a normalized image array.
+
+        Parameters
+        ----------
+        thermal: Array[float, ..., ...]
+            A normalized array, that is all values are between 0 and 1.
+
+        Returns
+        -------
+        Array[int, ..., ..., 3]
+            A 3D array with channels as its last dimension, containing integers
+            between 0 and 255.
+    """
+    colors = [  # TODO generate n amount of shades based on these colors
+        {"index": 0.0, "rgb": [0, 0, 131]},
+        {"index": 0.125, "rgb": [0, 60, 170]},
+        {"index": 0.375, "rgb": [5, 255, 255]},
+        {"index": 0.625, "rgb": [255, 255, 0]},
+        {"index": 0.875, "rgb": [250, 0, 0]},
+        {"index": 1.0, "rgb": [128, 0, 0]},
+    ]  # jet
+    colors = cms.jet
+
+    colored = np.zeros(thermal.shape + (3,), dtype=np.uint8)
+    bins = len(colors) - 1
+    for bin_idx in range(bins):
+        lower = colors[bin_idx]["index"]
+        upper = colors[bin_idx + 1]["index"]
+        color = colors[bin_idx]["rgb"]
+        colored[(lower <= thermal) & (thermal <= upper)] = color
+    return colored
