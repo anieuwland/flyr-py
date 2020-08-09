@@ -18,9 +18,9 @@ class FlyrThermogram:
 
     def __init__(
         self,
-        thermal: Array[float, ..., ...],
+        thermal: Array[np.int64, ..., ...],
         metadata: Dict[str, Any],
-        optical: Array[int, ..., ..., 3] = None,
+        optical: Optional[Array[np.uint8, ..., ..., 3]] = None,
     ):
         """ Initialize a new instance of this class. The raw thermal data and
             the accompanying metadata to correctly interpret this data are
@@ -28,23 +28,25 @@ class FlyrThermogram:
 
             Parameters
             ----------
-            thermal : Array[float, ..., ...]
-                A 2D numpy array of floats. This is the raw thermal data as it
-                is stored in the FLIR file.
+            thermal : Array[np.int64, ..., ...]
+                A 2D numpy array of 64 bit integers. This is the raw thermal
+                data as it is stored in the FLIR file.
             metadata : Dict[str, Any]
                 A dictionary with physical parameters to interpret the raw
                 thermal data.
-            optical : Array[int, ..., ..., 3]
-                A 3D numpy array of floats, with the channels on the third axis.
-                This is an RGB array of the image.
+            optical : Array[np.uint8, ..., ..., 3]
+                A 3D numpy array of 8 bit integers, with the channels on the
+                third axis. This should be a 'normal' photo (RGB) of the same
+                scene as thermogram.
         """
         self.thermal = thermal  # Raw thermal data
+        self.optical = optical  # Optical (RGB) photo in the thermogram
         self.metadata = metadata
 
     def render(
         self,
         min_v: float = 0.0,
-        max_v: float = 100.0,
+        max_v: float = 1.0,
         mode: str = "percentiles",  # or percentiles | span
         palette: str = "grayscale",
     ) -> Array[np.uint8, ..., ..., 3]:
@@ -76,7 +78,7 @@ class FlyrThermogram:
 
             Returns
             -------
-            Array[int, ..., ..., ...]
+            Array[np.uint8, ..., ..., ...]
                 A three dimensional array of integers between 0 and 255,
                 representing an RGB render of the thermogram. Channels last.
         """
@@ -97,7 +99,7 @@ class FlyrThermogram:
             return np.clip(repeated, 0, 255)  # return grayscale
         return map_colors(normalized)  # return with color map
 
-    def render_pil(self, **kwargs):
+    def render_pil(self, **kwargs) -> Image:
         """ Renders the thermogram, but returns a pillow Image object. See
             `render()` for documentation on the parameters and other details.
 
@@ -109,18 +111,34 @@ class FlyrThermogram:
         return Image.fromarray(self.render(**kwargs))
 
     @property
-    def kelvin(self):
+    def kelvin(self) -> Array[np.float64, ..., ...]:
+        """ A property method that returns the thermogram's temperature in
+            kelvin (K).
+
+            Returns
+            -------
+            Array[np.float64, ..., ...]
+                A 2D array of numpy float values in kelvin.
+        """
         if self._kelvin is None:
-            self._kelvin = self.raw_to_kelvin(**self.metadata)
+            self._kelvin = self.__raw_to_kelvin(**self.metadata)
         return self._kelvin
 
     @property
-    def celsius(self):
+    def celsius(self) -> Array[np.float64, ..., ...]:
+        """ A property method that returns the thermogram's temperature in
+            degrees celsius (°C).
+
+            Returns
+            -------
+            Array[np.float64, ..., ...]
+                A 2D array of numpy float values in celsius.
+        """
         if self._celsius is None:
             self._celsius = self.kelvin - 273.15
         return self._celsius
 
-    def raw_to_kelvin(
+    def __raw_to_kelvin(
         self,
         emissivity: float = 1.0,
         object_distance: float = 1.0,
@@ -139,14 +157,14 @@ class FlyrThermogram:
         atmospheric_trans_beta1: float = -0.002276,
         atmospheric_trans_beta2: float = -0.00667,
         atmospheric_trans_x: float = 1.9,
-    ) -> Array[float, ..., ...]:
+    ) -> Array[np.float64, ..., ...]:
         """ Use the details camera info metadata to translate the raw
             temperatures to °Kelvin.
 
             The method is expected to be called with the `metadata` member
             variable as its key words arguments, e.g.
-            `raw_to_kelvin(**self.camera_info)`. Missing values are filled with
-            the parameters' default values.
+            `__raw_to_kelvin(**self.camera_info)`. Missing values are filled
+            with the parameters' default values.
 
             Parameters
             ----------
@@ -176,7 +194,7 @@ class FlyrThermogram:
 
             Returns
             -------
-            Array[float, ..., ...]
+            Array[np.float64, ..., ...]
                 An array of float values with the °C unit
         """
         # Transmission through window (calibrated)
@@ -251,11 +269,32 @@ def norm_minmax(
 
 
 def norm_percentiles(
-    min_p: float, max_p: float, thermal: Array[float]
-) -> Array[float, ..., ...]:
-    assert 0 <= min_p < max_p <= 100
+    min_p: float, max_p: float, thermal: Array[np.float64, ..., ...]
+) -> Array[np.float64, ..., ...]:
+    """ Normalizes the given thermal array using the values at the given minimum
+        and maximum percentiles.
+
+        Parameters
+        ----------
+        min_p: float
+            Value between 0 and 1 that is lower than `max_p`. Indicates the
+            percentile from which to take the minimum normalization value.
+        max_p: float
+            Value between 0 and 1 that is greater than `min_p`. Indicates the
+            percentile from which to take the maximum normalization value.
+        thermal: Array[np.float64, ..., ...]
+            Array to normalize.
+
+        Returns
+        -------
+        Array[np.float64, ..., ...]
+            The normalized array, all np.float64 values between 0 and 1.
+    """
+    assert 0.0 <= min_p < max_p <= 1.0
     return norm_minmax(
-        np.percentile(thermal, min_p), np.percentile(thermal, max_p), thermal
+        np.percentile(thermal, int(min_p * 100)),
+        np.percentile(thermal, int(max_p * 100)),
+        thermal,
     )
 
 
@@ -269,7 +308,7 @@ def map_colors(thermal: Array[float, ..., ...]) -> Array[np.uint8, ..., ..., 3]:
 
         Returns
         -------
-        Array[int, ..., ..., 3]
+        Array[np.uint8, ..., ..., 3]
             A 3D array with channels as its last dimension, containing integers
             between 0 and 255.
     """

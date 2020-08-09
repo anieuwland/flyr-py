@@ -51,10 +51,8 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
 
         Returns
         -------
-        Array[float, ..., ...]
-            When successful, a numpy array of floats that is the temperature in
-            celsius. The dimensions depend on the original image's size, but the
-            first axis holds the height and the second the width.
+        FlyrThermogram
+            When successful, a FlyrThermogram object containing thermogram data.
     """
     if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
         with open(path_or_stream, "rb") as flirh:
@@ -185,14 +183,23 @@ def parse_thermal(
 ) -> FlyrThermogram:
     # FIXME Support formats other than subtype == PNG
     RECORD_IDX_RAW_DATA = 1
+    RECORD_IDX_EMBEDDED_IMAGE = 14
     RECORD_IDX_CAMERA_INFO = 32
 
     raw_data_md = records[RECORD_IDX_RAW_DATA]
-    camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
+
+    embedded_image = None
+    try:
+        embedded_image_md = records[RECORD_IDX_EMBEDDED_IMAGE]
+        _, _, embedded_image = parse_embedded_image(stream, embedded_image_md)
+    except:
+        pass
+
+    camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     camera_info = parse_camera_info(stream, camera_info_md)
 
-    thermogram = FlyrThermogram(raw_data, camera_info)
+    thermogram = FlyrThermogram(raw_data, camera_info, optical=embedded_image)
     return thermogram
 
 
@@ -274,13 +281,9 @@ def parse_flir_record_metadata(
     return (entry, record_type, record_offset, record_length)
 
 
-def extract_optical(stream: BinaryIO) -> Array[int, ..., ..., ...]:
-    pass  # TODO write optical data extractor
-
-
 def parse_raw_data(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
-) -> Tuple[int, int, Array[int, ..., ...]]:
+) -> Tuple[int, int, Array[np.uint8, ..., ...]]:
     (entry_idx, _, offset, length) = metadata
     stream.seek(offset)
 
@@ -296,7 +299,7 @@ def parse_raw_data(
     # print(width, height, type)
     # stream.seek(offset + 2*16)
 
-    # Read the bytes with the raw thermal data
+    # Read the bytes with the raw thermal data and decode using PIL
     thermal_bytes = stream.read(length)
     thermal_stream = BytesIO(thermal_bytes)
     thermal_img = Image.open(thermal_stream)
@@ -313,6 +316,36 @@ def parse_raw_data(
     thermal_np = fix_byte_order(thermal_np)
 
     return width, height, thermal_np
+
+
+def parse_embedded_image(
+    stream: BinaryIO, metadata: Tuple[int, int, int, int]
+) -> Tuple[int, int, Array[np.uint8, ..., ...]]:
+    (entry_idx, _, offset, length) = metadata
+    stream.seek(offset)
+
+    # from PIL import ImageFile  # Uncomment to enable loading corrupt PNGs
+    # ImageFile.LOAD_TRUNCATED_IMAGES = True
+
+    stream.seek(2, 1)  # Skip first two bytes, TODO Explain the why of the skip
+    width = int.from_bytes(stream.read(2), "little")
+    height = int.from_bytes(stream.read(2), "little")
+
+    stream.seek(offset + 2 * 16)  # TODO document why 2 * 16
+
+    # Read the bytes with the embedded image and decode using PIL
+    optical_bytes = stream.read(length)
+    optical_stream = BytesIO(optical_bytes)
+    optical_img = Image.open(optical_stream)
+    optical_np = np.array(optical_img)
+
+    # Check shape
+    if optical_np.shape[:2] != (height, width):
+        raise ValueError(
+            f"Invalid FLIR: metadata's width and height don't match optical data's actual width and height ({optical_np.shape} vs ({height}, {width})"
+        )
+
+    return width, height, optical_np
 
 
 def parse_camera_info(
