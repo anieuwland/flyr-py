@@ -9,12 +9,15 @@ import flyr.colormaps as cms
 
 
 class FlyrThermogram:
-    thermal = None  # type: Array[int, ..., ..., ...]
-    optical = None  # type: Optional[Array[int, ..., ..., 3]]
-    metadata = None  # type: Dict[str, Any]
+    # Required members variables required to be set
+    __thermal = None  # type: Array[int, ..., ..., ...]
+    __metadata = None  # type: Dict[str, Any]
+    __optical = None  # type: Optional[Array[int, ..., ..., 3]]
 
-    _kelvin = None  # type: Optional[Array[float, ..., ...]]
-    _celsius = None  # type: Optional[Array[float, ..., ...]]
+    # Derivative member variables that are calculated when necessary and stored
+    # prevent double calculation.
+    __kelvin = None  # type: Optional[Array[float, ..., ...]]
+    __celsius = None  # type: Optional[Array[float, ..., ...]]
 
     def __init__(
         self,
@@ -39,9 +42,9 @@ class FlyrThermogram:
                 third axis. This should be a 'normal' photo (RGB) of the same
                 scene as thermogram.
         """
-        self.thermal = thermal  # Raw thermal data
-        self.optical = optical  # Optical (RGB) photo in the thermogram
-        self.metadata = metadata
+        self.__thermal = thermal  # Raw thermal data
+        self.__optical = optical  # Optical (RGB) photo in the thermogram
+        self.__metadata = metadata
 
     def render(
         self,
@@ -90,7 +93,7 @@ class FlyrThermogram:
         assert mode in normalizer.keys()
         assert palette in ["grayscale", "jet"]
 
-        normalized = normalizer[mode](min_v, max_v, self.thermal)
+        normalized = normalizer[mode](min_v, max_v, self.__thermal)
         if palette == "grayscale":
             # Strategy for grayscale is very different from when using a map
             rendered = (normalized * 255).astype(np.uint8)
@@ -120,9 +123,9 @@ class FlyrThermogram:
             Array[np.float64, ..., ...]
                 A 2D array of numpy float values in kelvin.
         """
-        if self._kelvin is None:
-            self._kelvin = self.__raw_to_kelvin(**self.metadata)
-        return self._kelvin
+        if self.__kelvin is None:
+            self.__kelvin = self.__raw_to_kelvin(**self.__metadata)
+        return self.__kelvin
 
     @property
     def celsius(self) -> Array[np.float64, ..., ...]:
@@ -134,9 +137,21 @@ class FlyrThermogram:
             Array[np.float64, ..., ...]
                 A 2D array of numpy float values in celsius.
         """
-        if self._celsius is None:
-            self._celsius = self.kelvin - 273.15
-        return self._celsius
+        if self.__celsius is None:
+            self.__celsius = self.kelvin - 273.15
+        return self.__celsius
+
+    @property
+    def optical(self) -> Optional[Array[np.uint8, ..., ..., 3]]:
+        """ Returns the thermogram's embedded photo.
+
+            Returns
+            -------
+            Array[np.uint8, ..., ..., 3]
+                A 3D array of 8 bit integers containing the RGB photo
+                embedded within the FLIR thermogram. Channels are last.
+        """
+        return self.__optical
 
     def __raw_to_kelvin(
         self,
@@ -250,7 +265,7 @@ class FlyrThermogram:
             ]
         )
 
-        raw_obj = self.thermal.astype(np.float)
+        raw_obj = self.__thermal.astype(np.float)
         raw_obj /= emissivity * tau1 * ir_window_transmission * tau2
         raw_obj -= subtraction
 
