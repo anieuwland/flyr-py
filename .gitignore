@@ -3,3 +3,4 @@ thermograms
 .mypy_cache
 dist
 flyr.egg-info/
+.idea
