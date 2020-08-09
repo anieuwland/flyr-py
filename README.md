@@ -14,7 +14,7 @@ Flyr is installable from [PyPi](https://pypi.org/project/flyr/): `pip install fl
 
 Alternatively, download flyr.py and include in your source tree.
 
-Flyr depends on three external packages, all installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from PNG file to an array, nptyping allows for high quality array type annotations. Numpy provides the two dimensional array type containing the thermal data.
+Flyr depends on three external packages, all installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from embedded images to numpy arrays, nptyping allows for high quality array type annotations. Numpy provides the n-dimensional arrays necessary to contain the thermal and optical data.
 
 ## Usage
 Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data. Alternatively, first open the file in binary mode for reading and and pass the the file handle to `flyr.unpack`.
@@ -22,6 +22,8 @@ Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data.
 ```python
 import flyr
 
+# Thermograms can be read directly from a file, or from a bytes stream, using
+# the `unpack()` function.
 flir_path = "/path/to/FLIR9121.jpg"
 thermogram = flyr.unpack(flir_path)  # Reading directly
 
@@ -31,14 +33,18 @@ with open(flir_path, "rb") as flir_handle:  # In binary mode!
 # Temperatures available in Kelvin and in Celsius
 thermal = thermogram.celsius
 thermal = thermogram.kelvin
-```
 
-Alternatively, if you already have the file in memory as a `BytesIO`, you can directly call `flyr.unpack` on that byte stream.
+# Optical image availabe too
+optical = thermogram.optical
 
-Lastly, flyr.py can be run as a script to unpack a single image:
+# Thermogram can also be rendered using different strategies. The `render`
+# function has default value that can be overridden to configure it.
+render = thermogram.render(min_v=5.0, max_v=20.0, mode="minmax", palette="grayscale")
+render = thermogram.render(min_v=0.4, max_v=0.99, mode="percentiles", palette="jet")
 
-```shell
-$ ./flyr.py ./FLIR123l.jpg
+# There is also a convenience function that returns a Pillow `Image` object,
+# taking the same arguments as `render()`.
+render = thermogram.render_pil()
 ```
 
 ## Status

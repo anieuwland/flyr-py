@@ -13,7 +13,7 @@ setup(
     version="0.4.6",
     license="EUPL v1.2",
     description="Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.",
-    long_description=long_description,  # FIXME doesn't work yet
+    long_description=long_description,
     long_description_content_type="text/markdown",
     author="Arthur Nieuwland",
     author_email="anieuwland@nimmerfort.eu",
