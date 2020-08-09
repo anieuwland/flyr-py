@@ -18,7 +18,7 @@ img = Image.fromarray(render)
 img.save("jet.png")
 
 print("Saving optical image")
-optical = thermogram.__optical
+optical = thermogram.optical
 img = Image.fromarray(optical)
 img.save("optical.png")
 print(optical)

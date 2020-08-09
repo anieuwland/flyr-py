@@ -307,9 +307,9 @@ def parse_raw_data(
 
     # Check shape
     if thermal_np.shape != (height, width):
-        raise ValueError(
-            f"Invalid FLIR: metadata's width and height don't match thermal data's actual width and height ({thermal_np.shape} vs ({height}, {width})"
-        )
+        msg = "Invalid FLIR: metadata's width and height don't match thermal data's actual width and height ({} vs ({}, {})"
+        msg = msg.format(thermal_np.shape, height, width)
+        raise ValueError(msg)
 
     # FLIR PNG data is in the wrong byte order, fix that
     fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00FF) << 8))
@@ -341,9 +341,9 @@ def parse_embedded_image(
 
     # Check shape
     if optical_np.shape[:2] != (height, width):
-        raise ValueError(
-            f"Invalid FLIR: metadata's width and height don't match optical data's actual width and height ({optical_np.shape} vs ({height}, {width})"
-        )
+        msg = "Invalid FLIR: metadata's width and height don't match optical data's actual width and height ({} vs ({}, {})"
+        msg = msg.format(optical_np.shape, height, width)
+        raise ValueError(msg)
 
     return width, height, optical_np
 

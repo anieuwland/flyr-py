@@ -33,14 +33,14 @@ class FlyrThermogram:
             ----------
             thermal : Array[np.int64, ..., ...]
                 A 2D numpy array of 64 bit integers. This is the raw thermal
-                data as it is stored in the FLIR file.
+                data as it is stored in the FLIR file. Order is [H, W].
             metadata : Dict[str, Any]
                 A dictionary with physical parameters to interpret the raw
                 thermal data.
             optical : Array[np.uint8, ..., ..., 3]
-                A 3D numpy array of 8 bit integers, with the channels on the
-                third axis. This should be a 'normal' photo (RGB) of the same
-                scene as thermogram.
+                A 3D numpy array of 8 bit integers, in the order of [H, W, C].
+                This should be a 'normal' photo (RGB) of the same scene as
+                thermogram.
         """
         self.__thermal = thermal  # Raw thermal data
         self.__optical = optical  # Optical (RGB) photo in the thermogram
@@ -83,7 +83,8 @@ class FlyrThermogram:
             -------
             Array[np.uint8, ..., ..., ...]
                 A three dimensional array of integers between 0 and 255,
-                representing an RGB render of the thermogram. Channels last.
+                representing an RGB render of the thermogram. Order is
+                [H, W, C].
         """
         assert min_v < max_v
         normalizer = {  # Functions defined below
@@ -121,7 +122,7 @@ class FlyrThermogram:
             Returns
             -------
             Array[np.float64, ..., ...]
-                A 2D array of numpy float values in kelvin.
+                A 2D array of numpy float values in kelvin. Order is [H, W].
         """
         if self.__kelvin is None:
             self.__kelvin = self.__raw_to_kelvin(**self.__metadata)
@@ -135,7 +136,7 @@ class FlyrThermogram:
             Returns
             -------
             Array[np.float64, ..., ...]
-                A 2D array of numpy float values in celsius.
+                A 2D array of numpy float values in celsius. Order is [H, W].
         """
         if self.__celsius is None:
             self.__celsius = self.kelvin - 273.15
@@ -149,7 +150,7 @@ class FlyrThermogram:
             -------
             Array[np.uint8, ..., ..., 3]
                 A 3D array of 8 bit integers containing the RGB photo
-                embedded within the FLIR thermogram. Channels are last.
+                embedded within the FLIR thermogram.  Order is [H, W, C].
         """
         return self.__optical
 
@@ -210,7 +211,7 @@ class FlyrThermogram:
             Returns
             -------
             Array[np.float64, ..., ...]
-                An array of float values with the °C unit
+                An array of float64 values in kelvin.
         """
         # Transmission through window (calibrated)
         emiss_wind = 1 - ir_window_transmission
