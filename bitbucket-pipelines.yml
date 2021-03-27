@@ -1,0 +1,13 @@
+pipelines:
+  default:
+    - step:
+        name: Static analysis and formatting
+        image: python:3.6
+        script:
+          - python --version
+          - pip install mypy==0.790 black==19.3b0
+          - pip install .
+          - mypy flyr
+          - find flyr -type f | grep \\.py$ | xargs black --check
+          - curl -s -L https://api.bitbucket.org/2.0/repositories/$WORKSPACE/$REPO/downloads/flir_e8xt_2.jpg -o test_file.jpg
+          - python -c "import flyr; t = flyr.unpack('test_file.jpg'); t.kelvin; t.celsius; t.render_pil(palette='jet').save('test_render.png'); t.optical"
