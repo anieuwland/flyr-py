@@ -1,7 +1,12 @@
 Flyr ChangeLog
 ==============
 
-## [0.4.7] - unreleased
+## 1.0.0 - unreleased
+- Corrected rendering to non-grayscale
+- Added palettes: civids, copper, gist\_earth, gist\_rainbow, hot, inferno,
+  magma, ocean, plasma, rainbow, terrain, turbo, viridis
+- Bumped to 1.0.0, because while not feature complete (more cameras to
+  support, better error handling), it is in a good usable state.
 
 ## [0.4.6] - 2020-08-09
 - Extracting the embedded image (or optical data as opposed to thermal data) is

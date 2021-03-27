@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from nptyping import Array
 
-import flyr.colormaps as cms
+import flyr.palettes as palettes
 
 
 class FlyrThermogram:
@@ -92,16 +92,16 @@ class FlyrThermogram:
             "percentiles": norm_percentiles,
         }
         assert mode in normalizer.keys()
-        assert palette in ["grayscale", "jet"]
+        assert palette == "grayscale" or palette in palettes.palettes
 
-        normalized = normalizer[mode](min_v, max_v, self.__thermal)
+        normalized = normalizer[mode](min_v, max_v, self.kelvin)
         if palette == "grayscale":
             # Strategy for grayscale is very different from when using a map
             rendered = (normalized * 255).astype(np.uint8)
             outshape = rendered.shape + (3,)
             repeated = np.broadcast_to(rendered[..., None], outshape)
             return np.clip(repeated, 0, 255)  # return grayscale
-        return map_colors(normalized)  # return with color map
+        return palettes.map_colors(normalized, palette)  # return with color map
 
     def render_pil(self, **kwargs) -> Image:
         """ Renders the thermogram, but returns a pillow Image object. See
@@ -124,9 +124,7 @@ class FlyrThermogram:
             Array[np.float64, ..., ...]
                 A 2D array of numpy float values in kelvin. Order is [H, W].
         """
-        if self.__kelvin is None:
-            self.__kelvin = self.__raw_to_kelvin(**self.__metadata)
-        return self.__kelvin
+        return self.__raw_to_kelvin(**self.__metadata)
 
     @property
     def celsius(self) -> Array[np.float64, ..., ...]:
@@ -138,9 +136,7 @@ class FlyrThermogram:
             Array[np.float64, ..., ...]
                 A 2D array of numpy float values in celsius. Order is [H, W].
         """
-        if self.__celsius is None:
-            self.__celsius = self.kelvin - 273.15
-        return self.__celsius
+        return self.kelvin - 273.15
 
     @property
     def optical(self) -> Optional[Array[np.uint8, ..., ..., 3]]:
@@ -281,7 +277,9 @@ def norm_minmax(
     min_t: float, max_t: float, thermal: Array[float, ..., ...]
 ) -> Array[float, ..., ...]:
     assert min_t < max_t
-    return (thermal - min_t) / (max_t - min_t)
+    thermal = np.clip(thermal, min_t, max_t)
+    thermal = (thermal - min_t) / (max_t - min_t)
+    return thermal
 
 
 def norm_percentiles(
@@ -312,37 +310,3 @@ def norm_percentiles(
         np.percentile(thermal, int(max_p * 100)),
         thermal,
     )
-
-
-def map_colors(thermal: Array[float, ..., ...]) -> Array[np.uint8, ..., ..., 3]:
-    """ Colors a normalized image array.
-
-        Parameters
-        ----------
-        thermal: Array[float, ..., ...]
-            A normalized array, that is all values are between 0 and 1.
-
-        Returns
-        -------
-        Array[np.uint8, ..., ..., 3]
-            A 3D array with channels as its last dimension, containing integers
-            between 0 and 255.
-    """
-    colors = [  # TODO generate n amount of shades based on these colors
-        {"index": 0.0, "rgb": [0, 0, 131]},
-        {"index": 0.125, "rgb": [0, 60, 170]},
-        {"index": 0.375, "rgb": [5, 255, 255]},
-        {"index": 0.625, "rgb": [255, 255, 0]},
-        {"index": 0.875, "rgb": [250, 0, 0]},
-        {"index": 1.0, "rgb": [128, 0, 0]},
-    ]  # jet
-    colors = cms.jet
-
-    colored = np.zeros(thermal.shape + (3,), dtype=np.uint8)
-    bins = len(colors) - 1
-    for bin_idx in range(bins):
-        lower = colors[bin_idx]["index"]
-        upper = colors[bin_idx + 1]["index"]
-        color = colors[bin_idx]["rgb"]
-        colored[(lower <= thermal) & (thermal <= upper)] = color
-    return colored
