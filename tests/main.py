@@ -1,0 +1,81 @@
+import flyr
+
+import os
+import glob
+
+import pytest
+import numpy as np
+
+
+passing = [
+    "flir_e4_1.jpg",
+    "flir_e4_3.jpg",
+    "flir_e6_1.jpg",
+    "flir_e6_3.jpg",
+    "flir_e8_wifi_1.jpg",
+    "flir_e8_wifi_2.jpg",
+    "flir_e8_wifi_3.jpg",
+    "flir_e8xt_1.jpg",
+    "flir_e8xt_2.jpg",
+    "flir_e8xt_3.jpg",
+    "flir_e50bx_1.jpg",
+    "flir_e50bx_2.jpg",
+    "flir_e50bx_3.jpg",
+    "flir_e75_1.jpg",
+    "flir_e75_2.jpg",
+    "flir_e75_3.jpg",
+    "flir_t630sc_1.jpg",
+    "flir_t630sc_2.jpg",
+    "flir_t630sc_3.jpg",
+]
+
+failing = [
+    "flir_c5_1.jpg",
+    "flir_e4_2.jpg",
+    "flir_e5_1.jpg",
+    "flir_e5_2.jpg",
+    "flir_e6_2.jpg",
+    "flir_e40_1.jpg",
+    "flir_e60bx_1.jpg",
+    "flir_e60bx_2.jpg",
+    "flir_e60bx_3.jpg",
+    "flir_sc660_1.jpg",
+    "flir_thermocam_b400_1.jpg",
+    "flir_thermocam_b400_2.jpg",
+    "flir_thermocam_b400_3.jpg",
+]
+
+
+@pytest.mark.parametrize("filename", passing)
+def test_file_extraction(filename: str):
+    f = os.path.join("thermograms", filename)
+    assert os.path.isfile(f)
+
+    # Read check
+    thermogram = flyr.unpack(f)
+    assert isinstance(thermogram, flyr.FlyrThermogram), f"{f} not a FlyrThermogram"
+
+    # Thermal data loading check
+    k = thermogram.kelvin
+    c = thermogram.celsius
+    assert isinstance(k, np.ndarray)
+    assert len(k.shape) == 2
+    assert isinstance(c, np.ndarray)
+    assert len(c.shape) == 2
+
+    # Optical data check
+    o = thermogram.optical
+    assert isinstance(o, np.ndarray)
+    assert o.shape[2] == 3
+    assert len(o.shape) == 3
+
+
+@pytest.mark.parametrize("filename", failing)
+def test_file_extraction_failure(filename: str):
+    f = os.path.join("thermograms", filename)
+    assert os.path.isfile(f)
+    try:
+        thermogram = flyr.unpack(f)
+    except:
+        return
+    assert False, f"Extracting {f} should fail"

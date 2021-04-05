@@ -262,7 +262,7 @@ class FlyrThermogram:
             ]
         )
 
-        raw_obj = self.__thermal.astype(np.float)
+        raw_obj = self.__thermal.astype(np.float64)
         raw_obj /= emissivity * tau1 * ir_window_transmission * tau2
         raw_obj -= subtraction
 
