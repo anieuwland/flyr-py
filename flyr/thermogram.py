@@ -1,5 +1,5 @@
 from math import sqrt, exp, fsum
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Union
 
 import numpy as np
 from PIL import Image
@@ -11,7 +11,7 @@ import flyr.palettes as palettes
 class FlyrThermogram:
     # Required members variables required to be set
     __thermal = None  # type: Array[int, ..., ..., ...]
-    __metadata = None  # type: Dict[str, Any]
+    __metadata = None  # type: Dict[str, Union[float, int]]
     __optical = None  # type: Optional[Array[int, ..., ..., 3]]
 
     # Derivative member variables that are calculated when necessary and stored
@@ -124,7 +124,7 @@ class FlyrThermogram:
             Array[np.float64, ..., ...]
                 A 2D array of numpy float values in kelvin. Order is [H, W].
         """
-        return self.__raw_to_kelvin(**self.__metadata)
+        return self.__raw_to_kelvin(**self.__metadata)  # type: ignore
 
     @property
     def celsius(self) -> Array[np.float64, ..., ...]:
@@ -149,6 +149,42 @@ class FlyrThermogram:
                 embedded within the FLIR thermogram.  Order is [H, W, C].
         """
         return self.__optical
+
+    @property
+    def metadata(self) -> Dict[str, Union[float, int]]:
+        return self.__metadata.copy()
+
+    def adjust_metadata(self, **kwargs: Union[float, int]):
+        """ Updates the physical metadata used to calculate the kelvin / celsius values
+            based on the raw thermal data.
+
+            This can be used to calculate kelvin/celsius values with different settings
+            than the ones embedded in the thermogram itself during capture.
+
+            This method does not check the given parameters. Wrong parameters names or
+            values will be accepted without exceptions being raised. These exceptions will
+            only occur when `kelvin` or `celsius` is accessed.
+
+            # Parameters
+            emissivity: float
+            object_distance: float
+            atmospheric_temperature: float
+            ir_window_temperature: float
+            ir_window_transmission: float
+            reflected_apparent_temperature: float
+            relative_humidity: float
+            planck_r1: float
+            planck_r2: float
+            planck_b: float
+            planck_f: int
+            planck_o: int
+            atmospheric_trans_alpha1: float
+            atmospheric_trans_alpha2: float
+            atmospheric_trans_beta1: float
+            atmospheric_trans_beta2: float
+            atmospheric_trans_x: float
+        """
+        self.__metadata.update(kwargs)
 
     def __raw_to_kelvin(
         self,

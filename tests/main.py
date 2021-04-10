@@ -111,3 +111,31 @@ def test_file_extraction_failure_chunks(filename: str):
     except:
         return
     assert False, f"Extracting {f} should fail"
+
+
+@pytest.mark.parametrize("filename", passing)
+def test_updating_metadata(filename: str):
+    f = os.path.join("thermograms", filename)
+    assert os.path.isfile(f)
+
+    t = flyr.unpack(f)
+    old_md = t.metadata
+    old_temp = t.celsius
+
+    new_emissivity = old_md.get("emissivity", 1.0) / 2
+    new_object_distance = old_md.get("object_distance", 1.0) * 2
+
+    t.adjust_metadata(emissivity=new_emissivity, object_distance=new_object_distance)
+    new_md = t.metadata
+    new_temp = t.celsius
+
+    assert new_md["emissivity"] == new_emissivity
+    assert new_md["object_distance"] == new_object_distance
+    assert np.all(
+        [
+            new_md[k] == old_md[k]
+            for k in old_md
+            if k not in ["emissivity", "object_distance"]
+        ]
+    )
+    assert np.all(new_temp != old_temp)
