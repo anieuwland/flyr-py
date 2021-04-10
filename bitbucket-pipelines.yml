@@ -11,7 +11,7 @@ pipelines:
           - mypy flyr
           - find flyr -type f | grep \\.py$ | xargs black --check
           # Tests
-          - curl -s -L https://api.bitbucket.org/2.0/repositories/$WORKSPACE/$REPO/downloads/thermograms-20210405.zip > tests/thermograms.zip
+          - curl -s -L https://api.bitbucket.org/2.0/repositories/$WORKSPACE/$REPO/downloads/thermograms-20210410.zip > tests/thermograms.zip
           - cd tests
           - unzip thermograms.zip
           - pip install -r requirements.txt

@@ -24,18 +24,24 @@ passing = [
     "flir_e75_1.jpg",
     "flir_e75_2.jpg",
     "flir_e75_3.jpg",
+    "flir_one_1.jpg",
+    "flir_one_g2_1.jpg",
+    "flir_one_g2_2.jpg",
+    "flir_one_g2_3.jpg",
+    "flir_one_pro_1.jpg",
     "flir_t630sc_1.jpg",
     "flir_t630sc_2.jpg",
     "flir_t630sc_3.jpg",
 ]
 
-failing = [
-    "flir_c5_1.jpg",
-    "flir_e4_2.jpg",
-    "flir_e5_1.jpg",
-    "flir_e5_2.jpg",
-    "flir_e6_2.jpg",
-    "flir_e40_1.jpg",
+failing_tiff = [
+    "flir_e30_1.jpg",
+    "flir_e30bx_1.jpg",
+    "flir_e40_2.jpg",
+    "flir_e40_3.jpg",
+    "flir_e50_1.jpg",
+    "flir_e50_2.jpg",
+    "flir_e50_3.jpg",
     "flir_e60bx_1.jpg",
     "flir_e60bx_2.jpg",
     "flir_e60bx_3.jpg",
@@ -43,6 +49,19 @@ failing = [
     "flir_thermocam_b400_1.jpg",
     "flir_thermocam_b400_2.jpg",
     "flir_thermocam_b400_3.jpg",
+]
+
+
+failing_inconsistent_chunks = [
+    "flir_c5_1.jpg",
+    "flir_e4_2.jpg",
+    "flir_e5_1.jpg",
+    "flir_e5_2.jpg",
+    "flir_e6_2.jpg",
+    "flir_e40_1.jpg",
+    "flir_i5_1.jpg",
+    "flir_i5_2.jpg",
+    "flir_i5_3.jpg",
 ]
 
 
@@ -70,8 +89,19 @@ def test_file_extraction(filename: str):
     assert len(o.shape) == 3
 
 
-@pytest.mark.parametrize("filename", failing)
-def test_file_extraction_failure(filename: str):
+@pytest.mark.parametrize("filename", failing_tiff)
+def test_file_extraction_failure_tiff(filename: str):
+    f = os.path.join("thermograms", filename)
+    assert os.path.isfile(f)
+    try:
+        thermogram = flyr.unpack(f)
+    except:
+        return
+    assert False, f"Extracting {f} should fail"
+
+
+@pytest.mark.parametrize("filename", failing_inconsistent_chunks)
+def test_file_extraction_failure_chunks(filename: str):
     f = os.path.join("thermograms", filename)
     assert os.path.isfile(f)
     try:
