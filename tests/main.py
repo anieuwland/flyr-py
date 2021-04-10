@@ -1,3 +1,5 @@
+from typing import List
+
 import flyr
 
 import os
@@ -32,11 +34,20 @@ passing = [
     "flir_t630sc_1.jpg",
     "flir_t630sc_2.jpg",
     "flir_t630sc_3.jpg",
+    "flir_c5_1.jpg",
+    "flir_e4_2.jpg",
+    "flir_e5_1.jpg",
+    "flir_e5_2.jpg",
+    "flir_e6_2.jpg",
+    "flir_i5_1.jpg",
+    "flir_i5_2.jpg",
+    "flir_i5_3.jpg",
 ]
 
 failing_tiff = [
     "flir_e30_1.jpg",
     "flir_e30bx_1.jpg",
+    "flir_e40_1.jpg",
     "flir_e40_2.jpg",
     "flir_e40_3.jpg",
     "flir_e50_1.jpg",
@@ -52,17 +63,7 @@ failing_tiff = [
 ]
 
 
-failing_inconsistent_chunks = [
-    "flir_c5_1.jpg",
-    "flir_e4_2.jpg",
-    "flir_e5_1.jpg",
-    "flir_e5_2.jpg",
-    "flir_e6_2.jpg",
-    "flir_e40_1.jpg",
-    "flir_i5_1.jpg",
-    "flir_i5_2.jpg",
-    "flir_i5_3.jpg",
-]
+failing_inconsistent_chunks: List[str] = []
 
 
 @pytest.mark.parametrize("filename", passing)
@@ -84,9 +85,10 @@ def test_file_extraction(filename: str):
 
     # Optical data check
     o = thermogram.optical
-    assert isinstance(o, np.ndarray)
-    assert o.shape[2] == 3
-    assert len(o.shape) == 3
+    assert isinstance(o, np.ndarray) or o is None
+    if isinstance(o, np.ndarray):
+        assert o.shape[2] == 3
+        assert len(o.shape) == 3
 
 
 @pytest.mark.parametrize("filename", failing_tiff)
