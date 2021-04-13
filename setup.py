@@ -10,7 +10,7 @@ with open(path.join(this_directory, "README.md"), encoding="utf-8") as f:
 setup(
     name="flyr",
     packages=["flyr", "flyr.palettes"],
-    version="1.0.0",
+    version="1.1.0",
     license="EUPL v1.2",
     description="Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.",
     long_description=long_description,
