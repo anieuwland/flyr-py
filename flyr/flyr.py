@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
 
+""" Main module containing the code that parses/unpacks a FLIR file.
+
+    The most important function here for end users is `unpack()` which starts
+    the unpacking sequence. It returns a `FlyrThermogram`, defined in
+    thermogram.py, so check there for the main way to interface with the
+    results.
+
+    Much of the documentation needed to implement this was gotten from
+    exiftool (https://exiftool.org/TagNames/FLIR.html).
+"""
+
 # FIXME stop depending on PIL and nptyping
 
 # Standard library imports

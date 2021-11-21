@@ -1,3 +1,10 @@
+""" Module containing the palette definitions flyr supports and the function
+    with which to use it.
+
+    Specifically see the `map_colors` function, which uses any of the palettes
+    defined in the `palettes` dictionary.
+"""
+
 from typing import List, Dict, Union, Tuple
 
 import numpy as np
