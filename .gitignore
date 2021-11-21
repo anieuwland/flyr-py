@@ -1,5 +1,5 @@
 __pycache__
-thermograms
+# thermograms
 .mypy_cache
 dist
 flyr.egg-info/

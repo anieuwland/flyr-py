@@ -1,18 +1,65 @@
-pipelines:
-  default:
+clone:
+  lfs: true
+
+definitions:
+  steps:
     - step:
-        name: Static analysis and formatting
-        image: python:3.6
-        script:
+        script: &ci
+          - ls thermograms/
+          - python --version
+          - pip install .
+          # Tests
+          - pip install -r tests/requirements.txt
+          - pytest tests/*.py
+    - step:
+        script: &staticanalysis
           - python --version
           # Intalling flyr and checking its code/formatting
           - pip install mypy==0.790 black==19.3b0
           - pip install .
           - mypy flyr
           - find flyr -type f | grep \\.py$ | xargs black --check
-          # Tests
-          - curl -s -L https://api.bitbucket.org/2.0/repositories/$WORKSPACE/$REPO/downloads/thermograms-20210410.zip > tests/thermograms.zip
-          - cd tests
-          - unzip thermograms.zip
-          - pip install -r requirements.txt
-          - pytest *.py
+
+pipelines:
+  # Disabled for now, because:
+  #   * We have limited build minutes
+  #   * For quick developer feedback it can be offloaded to pre-commits
+  #   * These checks are also executed during pull request builds
+  #   * This can't be disabled pipeline can't be disabled when there is a PR
+  #     open, which causes us to unnecessarily run this check twice
+  # default:
+  #   - step:
+  #       name: Static analysis (Python 3.6)
+  #       image: python:3.6
+  #       script: *staticanalysis
+
+  pull-requests:
+    '**':
+      - parallel:
+          - step:
+              name: Static analysis (Python 3.6)
+              image: python:3.6
+              script: *staticanalysis
+          - step:
+              name: Integration (Python 3.6)
+              image: python:3.6
+              script: *ci
+          - step:
+              name: Integration (Python 3.7)
+              image: python:3.7
+              script: *ci
+          - step:
+              name: Integration (Python 3.8)
+              image: python:3.8
+              script: *ci
+          - step:
+              name: Integration (Python 3.9)
+              image: python:3.9
+              script: *ci
+          # Disabled because it fails due to reasons not related to Flyr
+          # - step:
+          #     # During the last check, the Python 3.10 test pipeline failed, due to
+          #     # an issue in pytest (assumedly).
+          #     name: Integration (Python 3.10)
+          #     image: python:3.10
+          #     script: *ci
