@@ -23,12 +23,11 @@ setup(
         "Releases": "https://bitbucket.org/nimmerwoner/flyr/downloads/",
         "Author website": "http://nimmerfort.eu",
     },
-    download_url="https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-1.1.0.tar.gz",
+    download_url="https://bitbucket.org/nimmerwoner/flyr/get/v1.1.0.zip",
     keywords=["flir", "thermography"],
     install_requires=["numpy", "nptyping==0.3.1", "pillow"],
     python_requires=">=3.5",
     classifiers=[
-        "Development Status :: 4 - Beta",
         "Intended Audience :: Developers",
         "Intended Audience :: Information Technology",
         "Intended Audience :: Science/Research",
