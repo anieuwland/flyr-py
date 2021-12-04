@@ -417,6 +417,15 @@ def parse_camera_info(
         "atmospheric_trans_x": float_from_bytes(atmospheric_trans_x),
     }
 
+    to_round = [
+        "atmospheric_temperature",
+        "ir_window_temperature",
+        "reflected_apparent_temperature",
+    ]
+    camera_info = {
+        k: round(v, 2) if k in to_round else v for k, v in camera_info.items()
+    }
+
     # Filter out zero values
     return {k: v for k, v in camera_info.items() if v}
 

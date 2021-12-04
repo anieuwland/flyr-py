@@ -1,53 +1,129 @@
 # Flyr
+![A picture of a FLIR thermogram, the embedded optical data and a Flyr render concatenated into one](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_intro.jpg)
+
 Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.
 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 
 * Faster decoding because no new process needs to be started and in-memory data does not need to be communicated to this other process
-* More accurate, because Flyr uses all of the metadata to translate the raw values into Kelvin, while other projects have a certain set hardcoded. The differences are often about 0.1°C, but can be as high as 0.6°C. Furthermore ExifTool rounds some of the values, while Flyr uses unrounded values from the metadata. The only starts mattering around the 6th decimal, so whether it matters is up for debate.
-* Easier and robust installation and deployment, because `flyr.py` is not an external executable
-* Arguably simpler use: no need to create a superfluous extraction object; simply call `thermal = flyr.unpack(flir_file_path)` and done
+* More accurate, because Flyr uses all of the metadata to translate the raw values into Kelvin, while other projects have a certain set hardcoded. The differences are often about 0.1°C, but can be as high as 0.6°C.
+* Easier and robust installation and deployment, because `flyr` is completely installable from PyPI.
+* Arguably simpler use: no need to create a superfluous extraction object; simply call `thermogram = flyr.unpack(flir_file_path)` and done
+* Extra features (see feature section) such as different units, built-in rendering and adjustable thermal data.
 
 ## Installation
 
 Flyr is installable from [PyPi](https://pypi.org/project/flyr/): `pip install flyr`.
 
-Alternatively, download flyr.py and include in your source tree.
-
 Flyr depends on three external packages, all installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from embedded images to numpy arrays, nptyping allows for high quality array type annotations. Numpy provides the n-dimensional arrays necessary to contain the thermal and optical data.
 
-## Usage
+## Usage and features
+### Different units
+Thermal data is available in kelvin, celsius and fahrenheit.
+
+```python
+import flyr
+
+flir_path = "thermograms/flir_e5_2.jpg"
+thermogram = flyr.unpack(flir_path)
+
+thermal = thermogram.kelvin  # As kelvin
+thermal = thermogram.celsius  # As celsius
+thermal = thermogram.fahrenheit  # As fahrenheit
+```
+
+### Optical data can be read
+![The optical photo embedded in the FLIR thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_optical.jpg)
+
+To read the embedded photo, access either `optical` or `optical_pil` to respectively get a 3D numpy or Pillow Image object with the photo.
+
+```python
+
+import flyr
+
+flir_path = "thermograms/flir_e5_2.jpg"
+thermogram = flyr.unpack(flir_path)
+img_arr = thermogram.optical  # Also works
+thermogram.optical_pil.save("optical.jpg")
+```
+
+### Built-in support for rendering
+![Examples of different RGB renders of the same thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_render_example.png)
+
+Flyr has built-in support to render thermal data to RGB images. It is possible to use different [palettes](flyr/palettes) and normalize by percentiles or absolute values.
+
+```python
+import flyr
+
+flir_path = "thermograms/flir_e5_2.jpg"
+thermogram = flyr.unpack(flir_path)
+
+palettes = ["turbo", "cividis", "inferno", "grayscale", "hot"]
+for p in palettes:
+    # The below call returns a Pillow Image object.
+    # A sibling method called `render` returns a numpy array.
+    render = thermogram.render_pil(
+        min_v=27.1,
+        max_v=35.6,
+        unit="celsius",
+        mode="minmax",
+        palette=p,
+    )
+    render.save(f"render-{p}.png")
+```
+
+To render by percentiles, call as below. This approach is useful when it isn't know what temperature range to render.
+
+```python
+thermogram.render_pil(
+    min_v=0.0,
+    max_v=1.0,
+    mode="percentilea",
+    palette="copper",
+).save(f"render-percentiles.png")
+```
+
+### Adjustable camera settings
+![Examples of different RGB renders of the same thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_render_emissivities.png)
+
+It is possible to update the camera settings / parameters with which the thermal data is calculated. A typical value to adjust would be `emissivity`, but `object_distance`, `relative_humidity` and others are also configurable. See the parameters of [`FlyrThermogam.__raw_to_kelvin()`](https://bitbucket.org/nimmerwoner/flyr/src/90635d825bba132a99a240c511df892fab1f05bb/flyr/thermogram.py#lines-217) for which.
+
+```python
+import flyr
+
+flir_path = "thermograms/flir_e5_2.jpg"
+thermogram = flyr.unpack(flir_path)
+
+emissivities = [0.6, 0.7, 0.8, 0.9, 1.0]
+for e in emissivities:
+    thermogram = thermogram.adjust_metadata(emissivity=e)
+    # thermal = thermogram.celsius  # Access updated data as normal
+	render = thermogram.render_pil(
+        min_v=27.1,
+        max_v=35.6,
+        unit="celsius",
+        mode="minmax",
+        palette="viridis",
+    )
+	render.save(f"render-{e}.png")
+```
+
+### Read from file, from file handle or binary stream
 Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data. Alternatively, first open the file in binary mode for reading and and pass the the file handle to `flyr.unpack`.
 
 ```python
 import flyr
 
-# Thermograms can be read directly from a file, or from a bytes stream, using
-# the `unpack()` function.
-flir_path = "/path/to/FLIR9121.jpg"
-thermogram = flyr.unpack(flir_path)  # Reading directly
+# From file path
+flir_path = "thermograms/flir_e5_2.jpg"
+thermogram = flyr.unpack(flir_path)  # From file path
 
+# From file handle / binary stream
 with open(flir_path, "rb") as flir_handle:  # In binary mode!
-	thermogram = flyr.unpack(flir_handle)  # Reading from file handle
-
-# Temperatures available in Kelvin and in Celsius
-thermal = thermogram.celsius
-thermal = thermogram.kelvin
-
-# Optical image availabe too
-optical = thermogram.optical
-
-# Thermogram can also be rendered using different strategies. The `render`
-# function has default value that can be overridden to configure it.
-render = thermogram.render(min_v=5.0, max_v=20.0, mode="minmax", palette="grayscale")
-render = thermogram.render(min_v=0.4, max_v=0.99, mode="percentiles", palette="jet")
-
-# There is also a convenience function that returns a Pillow `Image` object,
-# taking the same arguments as `render()`.
-render = thermogram.render_pil()
+	thermogram = flyr.unpack(flir_handle)
 ```
 
-## Status
+## Supported cameras
 Currently this library has been tested to work with:
 
 * FLIR E4

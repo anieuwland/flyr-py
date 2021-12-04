@@ -10,6 +10,7 @@ from PIL import Image
 from nptyping import Array
 
 import flyr.palettes as palettes
+import flyr.normalization as norm
 
 
 class FlyrThermogram:
@@ -89,6 +90,18 @@ class FlyrThermogram:
         return self.kelvin - 273.15
 
     @property
+    def fahrenheit(self) -> Array[np.float64, ..., ...]:
+        """ A property method that returns the thermogram's temperature in
+            degrees fahrenheit (°F).
+
+            Returns
+            -------
+            Array[np.float64, ..., ...]
+                A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        """
+        return self.celsius * 1.8 + 32.00
+
+    @property
     def optical(self) -> Optional[Array[np.uint8, ..., ..., 3]]:
         """ Returns the thermogram's embedded photo.
 
@@ -98,7 +111,19 @@ class FlyrThermogram:
                 A 3D array of 8 bit integers containing the RGB photo
                 embedded within the FLIR thermogram.  Order is [H, W, C].
         """
-        return self.__optical
+        return None if self.__optical is None else self.__optical.copy()
+
+    @property
+    def optical_pil(self) -> Image:
+        """ Returns the thermogram's embedded photo as a Pillow `Image`.
+
+            Returns
+            -------
+            `PIL.Image`
+                A Pillow Image object of the RGB photo embedded within the FLIR
+                thermogram.
+        """
+        return None if self.__optical is None else Image.fromarray(self.optical)
 
     @property
     def metadata(self) -> Dict[str, Union[float, int]]:
@@ -108,6 +133,7 @@ class FlyrThermogram:
         self,
         min_v: float = 0.0,
         max_v: float = 1.0,
+        unit: str = "kelvin",
         mode: str = "percentiles",  # or minmax
         palette: str = "grayscale",
     ) -> Array[np.uint8, ..., ..., 3]:
@@ -130,6 +156,10 @@ class FlyrThermogram:
                 thermogram as described when `mode='minmax'`.
             max_v: float. Is `1.0` by default.
                 See the `min_v` for details on how it is interpreted.
+            unit: str
+                The unit of the `min_v` and `max_v` parameters, which can be celsius,
+                fahrenheit or kelvin. Default is 'kelvin'. Only used when `mode` (see
+                below) is 'minmax', thus ignored in the case of 'percentiles'.
             mode: str. Options are 'percentiles' (default) and 'minmax'.
                 The mode variable decides the normalization method and
                 influences how `min_v` and `max_v` are used.
@@ -144,13 +174,22 @@ class FlyrThermogram:
                 representing an RGB render of the thermogram. Order is
                 [H, W, C].
         """
-        assert min_v < max_v
         normalizer = {  # Functions defined below
-            "minmax": norm_minmax,
-            "percentiles": norm_percentiles,
+            "minmax": norm.by_minmax,
+            "percentiles": norm.by_percentiles,
         }
+
+        assert min_v < max_v
+        assert unit in ["kelvin", "celsius", "fahrenheit"]
         assert mode in normalizer.keys()
         assert palette == "grayscale" or palette in palettes.palettes
+
+        if mode == "minmax" and unit == "celsius":
+            min_v = 273.15 + min_v
+            max_v = 273.15 + max_v
+        elif mode == "minmax" and unit == "fahrenheit":
+            min_v = 273.15 + (min_v - 32.0) / 1.8
+            max_v = 273.15 + (max_v - 32.0) / 1.8
 
         normalized = normalizer[mode](min_v, max_v, self.kelvin)
         if palette == "grayscale":
@@ -172,7 +211,9 @@ class FlyrThermogram:
         """
         return Image.fromarray(self.render(**kwargs))
 
-    def adjust_metadata(self, **kwargs: Union[float, int]):
+    def adjust_metadata(
+        self, in_place=False, **kwargs: Union[float, int]
+    ) -> "FlyrThermogram":
         """ Updates the physical metadata used to calculate the kelvin /
             celsius values based on the raw thermal data.
 
@@ -192,6 +233,10 @@ class FlyrThermogram:
             with different camera settings.
 
             # Parameters
+            in_place: boolean
+                When False, a new `FlyrThermogram` object is returned after calling this
+                method. When True, this object instance is modified in place and the
+                object itself is returned.
             emissivity: float
             object_distance: float
             atmospheric_temperature: float
@@ -209,8 +254,24 @@ class FlyrThermogram:
             atmospheric_trans_beta1: float
             atmospheric_trans_beta2: float
             atmospheric_trans_x: float
+
+            # Return
+            FlyrThermogram
+                When `in_place` is False, a new FlyrThermogram object with the updates
+                settings. When `in_place` is True, the FlyrThermogram object on which this
+                method is called.
         """
-        self.__metadata.update(kwargs)
+        msg = f"Parameter in_place incorrectly not of type bool but {type(in_place)}. Be sure to pass it first."
+        assert isinstance(in_place, bool), msg
+        if in_place:
+            self.__metadata.update(kwargs)
+            return self
+
+        thermal = self.__thermal.copy()
+        optical = None if self.__optical is None else self.__optical.copy()
+        metadata = self.metadata
+        metadata.update(kwargs)
+        return FlyrThermogram(thermal, metadata, optical)
 
     def __raw_to_kelvin(
         self,
@@ -333,59 +394,3 @@ class FlyrThermogram:
         raw_obj *= planck_r2
         planck_term = planck_r1 / raw_obj + planck_f
         return planck_b / np.log(planck_term)
-
-
-def norm_minmax(
-    min_t: float, max_t: float, thermal: Array[float, ..., ...]
-) -> Array[float, ..., ...]:
-    """ Normalize the given array to be between 0 and 1 using the given minimum
-        and maximum values.
-
-        Parameters
-        ----------
-        min_t: float
-            The value to clip the input array to and which should map to 0.
-        max_t: float
-            The value to clip the input array to and which should map to 1.
-        thermal: Array[float, ..., ...]
-            The array to normalize.
-
-        Returns
-        -------
-        Array[float, ..., ...]
-            An array with all values between 0 and 1
-    """
-    assert min_t < max_t
-    thermal = np.clip(thermal, min_t, max_t)
-    thermal = (thermal - min_t) / (max_t - min_t)
-    return thermal
-
-
-def norm_percentiles(
-    min_p: float, max_p: float, thermal: Array[np.float64, ..., ...]
-) -> Array[np.float64, ..., ...]:
-    """ Normalizes the given thermal array using the values at the given minimum
-        and maximum percentiles.
-
-        Parameters
-        ----------
-        min_p: float
-            Value between 0 and 1 that is lower than `max_p`. Indicates the
-            percentile from which to take the minimum normalization value.
-        max_p: float
-            Value between 0 and 1 that is greater than `min_p`. Indicates the
-            percentile from which to take the maximum normalization value.
-        thermal: Array[np.float64, ..., ...]
-            Array to normalize.
-
-        Returns
-        -------
-        Array[np.float64, ..., ...]
-            The normalized array, all np.float64 values between 0 and 1.
-    """
-    assert 0.0 <= min_p < max_p <= 1.0
-    return norm_minmax(
-        np.percentile(thermal, int(min_p * 100)),
-        np.percentile(thermal, int(max_p * 100)),
-        thermal,
-    )
