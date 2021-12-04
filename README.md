@@ -98,14 +98,14 @@ emissivities = [0.6, 0.7, 0.8, 0.9, 1.0]
 for e in emissivities:
     thermogram = thermogram.adjust_metadata(emissivity=e)
     # thermal = thermogram.celsius  # Access updated data as normal
-	render = thermogram.render_pil(
+    render = thermogram.render_pil(
         min_v=27.1,
         max_v=35.6,
         unit="celsius",
         mode="minmax",
         palette="viridis",
     )
-	render.save(f"render-{e}.png")
+    render.save(f"render-{e}.png")
 ```
 
 ### Read from file, from file handle or binary stream
@@ -120,7 +120,7 @@ thermogram = flyr.unpack(flir_path)  # From file path
 
 # From file handle / binary stream
 with open(flir_path, "rb") as flir_handle:  # In binary mode!
-	thermogram = flyr.unpack(flir_handle)
+    thermogram = flyr.unpack(flir_handle)
 ```
 
 ## Supported cameras
