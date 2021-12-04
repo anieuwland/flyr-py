@@ -1,6 +1,18 @@
 Flyr ChangeLog
 ==============
 
+## 2.0.0 2021-12-04
+- Added Fahrenheit as unit to access temperature (`FlyrThermogram.fahrenheit`).
+- Added unit to the signatures of `render` and `render_pil` to hint which unit
+  the `min_v` and `max_v` parameters are in (only applicable in
+  `mode='minmax'`).
+- Changed `adjust_metadata` to be non-mutable by default. It returns a new
+  thermogram instance instead of updating the old one in-place. The latter
+  is still possible by passing `in_place=True`.
+- Addition of `FlyrThermogram.optical_pil` propety to receive the optical data
+  as a Pillow image.
+- Expanded test coverage.
+
 ## 1.1.0 - 2021-04-13
 - Allowed accessing the metadata dict through `FlyrThermogram.metadata`
 - Introduced ability to change how temperatures are calculated based on the raw
