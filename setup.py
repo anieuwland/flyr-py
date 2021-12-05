@@ -1,16 +1,38 @@
-import setuptools  # noqa
+import os
+import setuptools
+
+from datetime import datetime
 from distutils.core import setup
-from os import path
 
 # Read the contents of README.md
-this_directory = path.abspath(path.dirname(__file__))
-with open(path.join(this_directory, "README.md"), encoding="utf-8") as f:
+this_dir = os.path.abspath(os.path.dirname(__file__))
+with open(os.path.join(this_dir, "README.md"), encoding="utf-8") as f:
     long_description = f.read()
 
+# Identify version number
+def get_version() -> str:
+    version = os.environ.get("BITBUCKET_TAG", "")
+    if (
+        # Check if version is an invalid version release tag string
+        not version
+        or not isinstance(version, str)
+        or len(version) < 5
+        or version[0] != "v"
+        or len(version[1:].split(".")) != 3
+        or not all([d.isdigit() for d in version[1:].split(".")])
+    ):
+        return datetime.today().strftime("0.%Y.%-m.%-d.dev0")
+    else:
+        return version.strip("v")
+
+
+version = get_version()
+
+# Start build
 setup(
     name="flyr",
     packages=["flyr", "flyr.palettes"],
-    version="2.0.1",
+    version=version,
     license="EUPL v1.2",
     description="Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.",
     long_description=long_description,
@@ -23,7 +45,7 @@ setup(
         "Releases": "https://bitbucket.org/nimmerwoner/flyr/downloads/",
         "Author website": "http://nimmerfort.eu",
     },
-    download_url="https://bitbucket.org/nimmerwoner/flyr/get/v2.0.1.zip",
+    download_url=f"https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-{version}.tar.gz",
     keywords=["flir", "thermography"],
     install_requires=["numpy", "nptyping==0.3.1", "pillow"],
     python_requires=">=3.5",

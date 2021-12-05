@@ -19,47 +19,68 @@ definitions:
           - pip install .
           - mypy flyr
           - find flyr -type f | grep \\.py$ | xargs black --check
+    - parallel: &parallel_ci
+        - step:
+            name: Static analysis (Python 3.6)
+            image: python:3.6
+            script: *staticanalysis
+        - step:
+            name: Integration (Python 3.6)
+            image: python:3.6
+            script: *ci
+        - step:
+            name: Integration (Python 3.7)
+            image: python:3.7
+            script: *ci
+        - step:
+            name: Integration (Python 3.8)
+            image: python:3.8
+            script: *ci
+        - step:
+            name: Integration (Python 3.9)
+            image: python:3.9
+            script: *ci
+        # Disabled because it fails due to reasons not related to Flyr
+        # - step:
+        #     # During the last check, the Python 3.10 test pipeline failed, due to
+        #     # an issue in pytest (assumedly).
+        #     name: Integration (Python 3.10)
+        #     image: python:3.10
+        #     script: *ci
 
 pipelines:
-  # Disabled for now, because:
-  #   * We have limited build minutes
-  #   * For quick developer feedback it can be offloaded to pre-commits
-  #   * These checks are also executed during pull request builds
-  #   * This can't be disabled pipeline can't be disabled when there is a PR
-  #     open, which causes us to unnecessarily run this check twice
-  # default:
-  #   - step:
-  #       name: Static analysis (Python 3.6)
-  #       image: python:3.6
-  #       script: *staticanalysis
+  master:
+    - parallel: *parallel_ci
 
   pull-requests:
     '**':
+      - parallel: *parallel_ci
+
+  tags:
+    'v*.*.*':
+      - parallel: *parallel_ci
+      - step:
+          name: Building package
+          image: python:3.9
+          script:
+            - echo $BITBUCKET_TAG
+            # - python3 -c "from setup import get_version; print(get_version())"
+            - python3 setup.py sdist
+          artifacts:
+            - dist/**
       - parallel:
-          - step:
-              name: Static analysis (Python 3.6)
-              image: python:3.6
-              script: *staticanalysis
-          - step:
-              name: Integration (Python 3.6)
-              image: python:3.6
-              script: *ci
-          - step:
-              name: Integration (Python 3.7)
-              image: python:3.7
-              script: *ci
-          - step:
-              name: Integration (Python 3.8)
-              image: python:3.8
-              script: *ci
-          - step:
-              name: Integration (Python 3.9)
-              image: python:3.9
-              script: *ci
-          # Disabled because it fails due to reasons not related to Flyr
-          # - step:
-          #     # During the last check, the Python 3.10 test pipeline failed, due to
-          #     # an issue in pytest (assumedly).
-          #     name: Integration (Python 3.10)
-          #     image: python:3.10
-          #     script: *ci
+        - step:
+            name: Deploying to PyPI
+            image: python:3.9
+            clone:
+              enabled: false
+            script:
+              - pip install twine
+              - twine upload dist/flyr-*.*.*.tar.gz --user $FLYR_CI_PYPI_UN --password $FLYR_CI_PYPI_PW --non-interactive --disable-progress-bar
+        - step:
+            name: Deploying to Bitbucket
+            clone:
+              enabled: false
+            script:
+              - ls dist/flyr-*.*.*.tar.gz
+              - for FLYR_ARTEFACT in `ls dist/flyr-*.*.*.tar.gz`; do curl -X POST --user "$FLYR_CI_BB_UN:$FLYR_CI_BB_PW" "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_OWNER/$BITBUCKET_REPO_SLUG/downloads" --form files=@"$FLYR_ARTEFACT"; done
