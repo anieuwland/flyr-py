@@ -78,7 +78,7 @@ To render by percentiles, call as below. This approach is useful when it isn't k
 thermogram.render_pil(
     min_v=0.0,
     max_v=1.0,
-    mode="percentilea",
+    mode="percentiles",
     palette="copper",
 ).save(f"render-percentiles.png")
 ```
