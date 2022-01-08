@@ -3,7 +3,7 @@
 """
 
 from math import sqrt, exp, fsum
-from typing import Optional, Dict, Any, Union
+from typing import List, Optional, Dict, Any, Tuple, Union
 
 import numpy as np
 from PIL import Image
@@ -11,6 +11,7 @@ from nptyping import Array
 
 import flyr.palettes as palettes
 import flyr.normalization as norm
+import flyr.palette_info as pinfo
 
 
 class FlyrThermogram:
@@ -33,12 +34,14 @@ class FlyrThermogram:
     __thermal = None  # type: Array[int, ..., ..., ...]
     __metadata = None  # type: Dict[str, Union[float, int]]
     __optical = None  # type: Optional[Array[int, ..., ..., 3]]
+    palette: Optional[pinfo.Palette]
 
     def __init__(
         self,
         thermal: Array[np.int64, ..., ...],
-        metadata: Dict[str, Any],
+        metadata: Dict[str, Union[float, int]],
         optical: Optional[Array[np.uint8, ..., ..., 3]] = None,
+        palette: Optional[pinfo.Palette] = None,
     ):
         """ Initialize a new instance of this class. The raw thermal data and
             the accompanying metadata to correctly interpret this data are
@@ -64,6 +67,7 @@ class FlyrThermogram:
         self.__thermal = thermal  # Raw thermal data
         self.__optical = optical  # Optical (RGB) photo in the thermogram
         self.__metadata = metadata
+        self.palette = palette
 
     @property
     def kelvin(self) -> Array[np.float64, ..., ...]:
@@ -135,7 +139,7 @@ class FlyrThermogram:
         max_v: float = 1.0,
         unit: str = "kelvin",
         mode: str = "percentiles",  # or minmax
-        palette: str = "grayscale",
+        palette: Union[str, List[Tuple[int, int, int]]] = "embedded",
     ) -> Array[np.uint8, ..., ..., 3]:
         """ Renders the thermogram to RGB with the given settings.
 
@@ -163,9 +167,11 @@ class FlyrThermogram:
             mode: str. Options are 'percentiles' (default) and 'minmax'.
                 The mode variable decides the normalization method and
                 influences how `min_v` and `max_v` are used.
-            palette: str. Is `'grayscale'` by default.
-                The name of the color palette to use. See the `palettes` module
-                to see which are supported.
+            palette: str. Is `"embedded"` by default.
+                The name of the color palette to use. See the `palettes` module to see
+                which are supported in addition to "embedded".
+                    Alternatively, a list of 3-tuples can be passed in. Each
+                3-tuple has 3 integers corresponding to the RGB components.
 
             Returns
             -------
@@ -182,7 +188,10 @@ class FlyrThermogram:
         assert min_v < max_v
         assert unit in ["kelvin", "celsius", "fahrenheit"]
         assert mode in normalizer.keys()
-        assert palette == "grayscale" or palette in palettes.palettes
+        assert palette in ["grayscale", "embedded"] or palette in palettes.palettes
+
+        if palette == "embedded" and self.palette is None:
+            palette = "grayscale"
 
         if mode == "minmax" and unit == "celsius":
             min_v = 273.15 + min_v
@@ -198,6 +207,8 @@ class FlyrThermogram:
             outshape = rendered.shape + (3,)
             repeated = np.broadcast_to(rendered[..., None], outshape)
             return np.clip(repeated, 0, 255)  # return grayscale
+        if palette == "embedded" and self.palette is not None:
+            palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map
 
     def render_pil(self, **kwargs) -> Image:

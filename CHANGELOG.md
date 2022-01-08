@@ -1,7 +1,11 @@
 Flyr ChangeLog
 ==============
 
-## 2.0.0 2021-12-04
+## Upcoming
+- Added extracting the palette embedded in the file.
+- Default palette for `render()` is now the embedded palette.
+
+## 2.0.0 - 2021-12-04
 - Added Fahrenheit as unit to access temperature (`FlyrThermogram.fahrenheit`).
 - Added unit to the signatures of `render` and `render_pil` to hint which unit
   the `min_v` and `max_v` parameters are in (only applicable in

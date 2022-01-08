@@ -1,5 +1,4 @@
 import os
-import glob
 
 import flyr
 import PIL
@@ -43,6 +42,22 @@ def test_file_extraction(filename: str):
     if isinstance(o, np.ndarray):
         assert o.shape[2] == 3
         assert len(o.shape) == 3
+
+    # Render check
+    r = thermogram.render()
+    r_pil = thermogram.render_pil()
+    assert isinstance(r, np.ndarray)
+    assert isinstance(r_pil, PIL.Image.Image)
+    assert r.shape[0] == r_pil.height == k.shape[0] == c.shape[0] == f.shape[0]
+    assert r.shape[1] == r_pil.width == k.shape[1] == c.shape[1] == f.shape[1]
+    assert r.shape[2] == 3
+
+    # Palette check
+    assert isinstance(thermogram.palette, flyr.Palette)
+    assert thermogram.palette.num_colors == len(thermogram.palette.yccs)
+    assert thermogram.palette.num_colors == len(thermogram.palette.rgbs)
+    assert isinstance(thermogram.palette.render(), np.ndarray)
+    assert isinstance(thermogram.palette.render_pil(), PIL.Image.Image)
 
 
 @pytest.mark.parametrize("filename", defs.failing_tiff)

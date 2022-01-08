@@ -13,9 +13,18 @@ Other solutions are wrappers around ExifTool to actually do the hard part of ext
 
 ## Installation
 
-Flyr is installable from [PyPi](https://pypi.org/project/flyr/): `pip install flyr`.
+Flyr is installable from [PyPi](https://pypi.org/project/flyr/):
 
-Flyr depends on three external packages, all installable through pip: `pip install numpy nptyping pillow`. Pillow does the conversion from embedded images to numpy arrays, nptyping allows for high quality array type annotations. Numpy provides the n-dimensional arrays necessary to contain the thermal and optical data.
+```bash
+pip install flyr
+```
+
+## Upcoming features
+
+These are features already implemented and merged into the master branch, but not released yet. Also the CHANGELOG.md for feature history.
+
+* Extraction of the palette embedded in the FLIR file
+* Rendering by default with the embedded palette
 
 ## Usage and features
 ### Different units

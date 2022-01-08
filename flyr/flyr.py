@@ -25,7 +25,9 @@ from nptyping import Array
 from PIL import Image
 
 # Self imports
-from flyr.thermogram import FlyrThermogram
+from .thermogram import FlyrThermogram
+from .palettes.embedded import ycc_to_rgb
+from .palette_info import Palette
 
 
 # Constants
@@ -199,6 +201,7 @@ def parse_thermal(
     RECORD_IDX_RAW_DATA = 1
     RECORD_IDX_EMBEDDED_IMAGE = 14
     RECORD_IDX_CAMERA_INFO = 32
+    RECORD_IDX_PALETTE_INFO = 34
 
     raw_data_md = records[RECORD_IDX_RAW_DATA]
     width, height, raw_data = parse_raw_data(stream, raw_data_md)
@@ -213,7 +216,12 @@ def parse_thermal(
     camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     camera_info = parse_camera_info(stream, camera_info_md)
 
-    thermogram = FlyrThermogram(raw_data, camera_info, optical=embedded_image)
+    palette_info_md = records[RECORD_IDX_PALETTE_INFO]
+    palette_info = parse_palette_info(stream, palette_info_md)
+
+    thermogram = FlyrThermogram(
+        raw_data, camera_info, optical=embedded_image, palette=palette_info
+    )
     return thermogram
 
 
@@ -367,7 +375,6 @@ def parse_camera_info(
 ) -> Dict[str, Union[int, float]]:
     (entry_idx, _, offset, length) = metadata
     stream.seek(offset + 32)
-    stream.seek(offset + 32)
 
     emissivity = stream.read(4)
     object_distance = stream.read(4)
@@ -430,6 +437,52 @@ def parse_camera_info(
     return {k: v for k, v in camera_info.items() if v}
 
 
+def parse_palette_info(
+    stream: BinaryIO, metadata: Tuple[int, int, int, int]
+) -> Palette:
+    (_, _, offset, _) = metadata
+
+    stream.seek(offset)
+    num_colors = int.from_bytes(stream.read(6), "little")
+
+    def read_color_tuple(stream):
+        c1 = int.from_bytes(stream.read(1), "little")
+        c2 = int.from_bytes(stream.read(1), "little")
+        c3 = int.from_bytes(stream.read(1), "little")
+        return (c1, c2, c3)
+
+    above = read_color_tuple(stream)
+    below = read_color_tuple(stream)
+    overflow = read_color_tuple(stream)
+    underflow = read_color_tuple(stream)
+    isotherm1 = read_color_tuple(stream)
+    isotherm2 = read_color_tuple(stream)
+    stream.read(2)
+    method = int.from_bytes(stream.read(1), "little")
+    stretch = int.from_bytes(stream.read(1), "little")
+
+    stream.seek(offset + 112)
+    palette: bytes = stream.read(num_colors * 3)
+    palette_ycc: List[Tuple[int, int, int]] = [
+        (palette[i], palette[i + 1], palette[i + 2]) for i in range(0, len(palette), 3)
+    ]
+
+    return Palette(
+        num_colors,
+        above,
+        below,
+        overflow,
+        underflow,
+        isotherm1,
+        isotherm2,
+        method,
+        stretch,
+        "",  # TODO Read palette file name
+        "",  # TODO Read palette name
+        palette_ycc,
+    )
+
+
 if __name__ == "__main__":
     import sys
 
@@ -437,7 +490,8 @@ if __name__ == "__main__":
         print("Usage: flyr.py <path_to_flir_file>")
         exit()
 
-    # TODO Do something useful when called as script
     file_path = sys.argv[1]
-    celsius = unpack(file_path).celsius
-    print(celsius)
+    thermogram = unpack(file_path)
+    if thermogram.palette is not None:
+        thermogram.palette.render_pil().save("palette.png")
+    thermogram.render_pil().save("render.png")
