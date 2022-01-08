@@ -23,7 +23,8 @@ def by_minmax(
         Array[float, ..., ...]
             An array with all values between 0 and 1
     """
-    assert min_t < max_t
+    err_msg = f"Minimum value {min_t} should be smaller than maximum value {max_t}"
+    assert min_t < max_t, err_msg
     thermal = np.clip(thermal, min_t, max_t)
     thermal = (thermal - min_t) / (max_t - min_t)
     return thermal

@@ -4,6 +4,8 @@ Flyr ChangeLog
 ## Upcoming
 - Added extracting the palette embedded in the file.
 - Default palette for `render()` is now the embedded palette.
+- Support for many more cameras, specifically those storing thermal data as raw
+  data. Known models: SC660, ThermaCAM B400, E30, E30BX, E40, E50, E60BX.
 
 ## 2.0.0 - 2021-12-04
 - Added Fahrenheit as unit to access temperature (`FlyrThermogram.fahrenheit`).

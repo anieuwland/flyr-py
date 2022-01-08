@@ -216,8 +216,11 @@ def parse_thermal(
     camera_info_md = records[RECORD_IDX_CAMERA_INFO]
     camera_info = parse_camera_info(stream, camera_info_md)
 
-    palette_info_md = records[RECORD_IDX_PALETTE_INFO]
-    palette_info = parse_palette_info(stream, palette_info_md)
+    try:
+        palette_info_md = records[RECORD_IDX_PALETTE_INFO]
+        palette_info: Optional[Palette] = parse_palette_info(stream, palette_info_md)
+    except:
+        palette_info = None
 
     thermogram = FlyrThermogram(
         raw_data, camera_info, optical=embedded_image, palette=palette_info
@@ -306,7 +309,7 @@ def parse_flir_record_metadata(
 def parse_raw_data(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
 ) -> Tuple[int, int, Array[np.uint8, ..., ...]]:
-    (entry_idx, _, offset, length) = metadata
+    (_, _, offset, length) = metadata
     stream.seek(offset)
 
     # from PIL import ImageFile  # Uncomment to enable loading corrupt PNGs
@@ -316,26 +319,33 @@ def parse_raw_data(
     width = int.from_bytes(stream.read(2), "little")
     height = int.from_bytes(stream.read(2), "little")
 
-    stream.seek(offset + 2 * 16)  # TODO document why 2 * 16
-    # data_format = stream.read(4)  # TODO Use format to support different FLIRs
-    # print(width, height, type)
-    # stream.seek(offset + 2*16)
-
     # Read the bytes with the raw thermal data and decode using PIL
+    length = min(width * height * 2, length)
+    stream.seek(offset + 2 * 16)  # TODO document why 2 * 16
     thermal_bytes = stream.read(length)
     thermal_stream = BytesIO(thermal_bytes)
-    thermal_img = Image.open(thermal_stream)
-    thermal_np = np.array(thermal_img)
+
+    # Some thermograms have the raw data stored as PNG files, others simply the
+    # sequence of bytes
+    if thermal_bytes[:4] != b"\x89PNG":
+        u16s = []
+        u16 = thermal_stream.read(2)
+        while u16:
+            u16s.append(int.from_bytes(u16, "little"))
+            u16 = thermal_stream.read(2)
+        thermal_np = np.array(u16s).reshape((height, width))
+    else:
+        # FLIR PNG data is in the wrong byte order
+        thermal_img = Image.open(thermal_stream)
+        thermal_np = np.array(thermal_img)
+        fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00FF) << 8))
+        thermal_np = fix_byte_order(thermal_np)
 
     # Check shape
     if thermal_np.shape != (height, width):
         msg = "Invalid FLIR: metadata's width and height don't match thermal data's actual width and height ({} vs ({}, {})"
         msg = msg.format(thermal_np.shape, height, width)
         raise ValueError(msg)
-
-    # FLIR PNG data is in the wrong byte order, fix that
-    fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00FF) << 8))
-    thermal_np = fix_byte_order(thermal_np)
 
     return width, height, thermal_np
 

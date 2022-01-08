@@ -53,11 +53,13 @@ def test_file_extraction(filename: str):
     assert r.shape[2] == 3
 
     # Palette check
-    assert isinstance(thermogram.palette, flyr.Palette)
-    assert thermogram.palette.num_colors == len(thermogram.palette.yccs)
-    assert thermogram.palette.num_colors == len(thermogram.palette.rgbs)
-    assert isinstance(thermogram.palette.render(), np.ndarray)
-    assert isinstance(thermogram.palette.render_pil(), PIL.Image.Image)
+    assert thermogram.palette is None or isinstance(thermogram.palette, flyr.Palette)
+    if thermogram.palette is not None:
+        # TODO Extract palette tests for thermograms which should have a palette
+        assert thermogram.palette.num_colors == len(thermogram.palette.yccs)
+        assert thermogram.palette.num_colors == len(thermogram.palette.rgbs)
+        assert isinstance(thermogram.palette.render(), np.ndarray)
+        assert isinstance(thermogram.palette.render_pil(), PIL.Image.Image)
 
 
 @pytest.mark.parametrize("filename", defs.failing_tiff)
