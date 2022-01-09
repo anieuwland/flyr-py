@@ -26,6 +26,8 @@ These are features already implemented and merged into the master branch, but no
 * Support for many more cameras, specifically those storing thermal data as raw data, such as the SC660, ThermaCAM B400, E30, E30BX, E40, E50, E60BX and more
 * Extraction of the palette embedded in the FLIR file
 * Rendering by default with the embedded palette
+* Extraction of the original render range embedded in the file.
+* Default render range is now this range.
 
 ## Usage and features
 ### Different units
@@ -53,21 +55,26 @@ import flyr
 
 flir_path = "thermograms/flir_e5_2.jpg"
 thermogram = flyr.unpack(flir_path)
-img_arr = thermogram.optical  # Also works
+optical_arr = thermogram.optical  # Also works
 thermogram.optical_pil.save("optical.jpg")
 ```
 
 ### Built-in support for rendering
 ![Examples of different RGB renders of the same thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_render_example.png)
 
-Flyr has built-in support to render thermal data to RGB images. It is possible to use different [palettes](flyr/palettes) and normalize by percentiles or absolute values.
+Flyr has built-in support to render thermal data to RGB images. It is possible to use the embedded palette or one of the provides [palettes](flyr/palettes). Normalization can be done by percentiles or absolute values.
 
 ```python
 import flyr
 
 flir_path = "thermograms/flir_e5_2.jpg"
 thermogram = flyr.unpack(flir_path)
+# render = thermogram.render()  # Use to get raw RGB array
+render = thermogram.render_pil()  # Returns Pillow Image object
+render.save(f"render-embedded.png")
+```
 
+```python
 palettes = ["turbo", "cividis", "inferno", "grayscale", "hot"]
 for p in palettes:
     # The below call returns a Pillow Image object.
@@ -76,7 +83,6 @@ for p in palettes:
         min_v=27.1,
         max_v=35.6,
         unit="celsius",
-        mode="minmax",
         palette=p,
     )
     render.save(f"render-{p}.png")
@@ -88,7 +94,7 @@ To render by percentiles, call as below. This approach is useful when it isn't k
 thermogram.render_pil(
     min_v=0.0,
     max_v=1.0,
-    mode="percentiles",
+    unit="percentiles",
     palette="copper",
 ).save(f"render-percentiles.png")
 ```
@@ -112,7 +118,6 @@ for e in emissivities:
         min_v=27.1,
         max_v=35.6,
         unit="celsius",
-        mode="minmax",
         palette="viridis",
     )
     render.save(f"render-{e}.png")
@@ -149,9 +154,7 @@ Currently this library has been tested to work with:
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change. Most help is currently needed supporting more models and testing against more pictures. Testing and developing for your own camera's images or FLIR Tools' samples is recommended.
 
 ## Acknowledgements
-This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format.
-[Previous work](https://github.com/Nervengift/read_thermal.py) in Python must
-also be acknowledged for creating a workable solution.
+This code would not be possible without [ExifTool](https://exiftool.org/)'s efforts to [document](https://exiftool.org/TagNames/FLIR.html) the FLIR format. [tomas123](https://www.eevblog.com/forum/thermal-imaging/flir-e4-thermal-imaging-camera-teardown/msg342072/#msg342072)'s work is similarly important to mention. [Previous work](https://github.com/Nervengift/read_thermal.py) in Python must also be acknowledged for creating a workable solution.
 
 ## License
 Flyr is licensed under The European Union Public License 1.2. The English version is included in the license file. Translations for all EU languages, each fully legally valid, can be found at the [EUPL](https://eupl.eu/) website.

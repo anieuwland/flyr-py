@@ -1,13 +1,14 @@
 """ The main public API to the data in a FLIR thermogram and the result of
      `flyr.unpack()`.
 """
-
-from math import sqrt, exp, fsum
-from typing import List, Optional, Dict, Any, Tuple, Union
-
+import os
+import warnings
 import numpy as np
+
 from PIL import Image
 from nptyping import Array
+from math import sqrt, exp, fsum
+from typing import List, Optional, Dict, Tuple, Union
 
 import flyr.palettes as palettes
 import flyr.normalization as norm
@@ -35,6 +36,7 @@ class FlyrThermogram:
     __metadata = None  # type: Dict[str, Union[float, int]]
     __optical = None  # type: Optional[Array[int, ..., ..., 3]]
     palette: Optional[pinfo.Palette]
+    path: Optional[str]
 
     def __init__(
         self,
@@ -42,6 +44,7 @@ class FlyrThermogram:
         metadata: Dict[str, Union[float, int]],
         optical: Optional[Array[np.uint8, ..., ..., 3]] = None,
         palette: Optional[pinfo.Palette] = None,
+        path: Optional[str] = None,
     ):
         """ Initialize a new instance of this class. The raw thermal data and
             the accompanying metadata to correctly interpret this data are
@@ -68,6 +71,7 @@ class FlyrThermogram:
         self.__optical = optical  # Optical (RGB) photo in the thermogram
         self.__metadata = metadata
         self.palette = palette
+        self.path = path
 
     @property
     def kelvin(self) -> Array[np.float64, ..., ...]:
@@ -79,7 +83,7 @@ class FlyrThermogram:
             Array[np.float64, ..., ...]
                 A 2D array of numpy float values in kelvin. Order is [H, W].
         """
-        return self.__raw_to_kelvin(**self.__metadata)  # type: ignore
+        return self.__raw_to_kelvin_with_metadata(self.__thermal)
 
     @property
     def celsius(self) -> Array[np.float64, ..., ...]:
@@ -133,12 +137,15 @@ class FlyrThermogram:
     def metadata(self) -> Dict[str, Union[float, int]]:
         return self.__metadata.copy()
 
+    @property
+    def identifier(self) -> Optional[str]:
+        return os.path.basename(self.path) if self.path is not None else None
+
     def render(
         self,
-        min_v: float = 0.0,
-        max_v: float = 1.0,
+        min_v: Optional[float] = None,
+        max_v: Optional[float] = None,
         unit: str = "kelvin",
-        mode: str = "percentiles",  # or minmax
         palette: Union[str, List[Tuple[int, int, int]]] = "embedded",
     ) -> Array[np.uint8, ..., ..., 3]:
         """ Renders the thermogram to RGB with the given settings.
@@ -148,25 +155,24 @@ class FlyrThermogram:
 
             Parameters
             ----------
-            min_v: float. Is `0.0` by default.
-                All values below this value will be clipped to this value,
-                although the exact behaviour depends on the `mode`.
-                    When `mode='minmax'`, the `min_v` (and `max_v`) values
-                function directly as the thresholds to which the thermogram is
+            min_v: float or `None`. Is `None` by default.
+                When set to `None`, the lower bound the FLIR camera used to render the
+                original file with is used.
+                    All values below this value will be clipped to this value,
+                although the exact behaviour depends on the `unit`.
+                    When unit is celsius, kelvin or fahrenheit, the `min_v` and `max_v`
+                values function directly as the thresholds to which the thermogram is
                 clipped.
-                    When mode='percentiles'` (default), then `min_v` and `max_v`
-                are interpreted as percentiles. First the values for those
-                percentiles are retrieved which are then used to clip the
-                thermogram as described when `mode='minmax'`.
-            max_v: float. Is `1.0` by default.
+                    When `unit='percentiles'`, then `min_v` and `max_v` are interpreted
+                as percentiles. First the values for those percentiles are retrieved
+                which are then used to clip the thermogram as described when
+                `unit='kelvin'`.
+            max_v: float or `None`. Is `None` by default.
                 See the `min_v` for details on how it is interpreted.
             unit: str
                 The unit of the `min_v` and `max_v` parameters, which can be celsius,
                 fahrenheit or kelvin. Default is 'kelvin'. Only used when `mode` (see
                 below) is 'minmax', thus ignored in the case of 'percentiles'.
-            mode: str. Options are 'percentiles' (default) and 'minmax'.
-                The mode variable decides the normalization method and
-                influences how `min_v` and `max_v` are used.
             palette: str. Is `"embedded"` by default.
                 The name of the color palette to use. See the `palettes` module to see
                 which are supported in addition to "embedded".
@@ -185,21 +191,31 @@ class FlyrThermogram:
             "percentiles": norm.by_percentiles,
         }
 
-        assert min_v < max_v
-        assert unit in ["kelvin", "celsius", "fahrenheit"]
-        assert mode in normalizer.keys()
+        # Validate parameters
+        assert min_v is None or max_v is None or min_v < max_v
+        assert not ((min_v is None or max_v is None) and unit == "percentiles")
+        assert unit in ["kelvin", "celsius", "fahrenheit", "percentiles"]
         assert palette in ["grayscale", "embedded"] or palette in palettes.palettes
-
         if palette == "embedded" and self.palette is None:
-            palette = "grayscale"
+            warnings.warn("No embedded palette detected, using grayscale instead")
+            palette = "grayscale"  # Fallback in case no palette detected
 
-        if mode == "minmax" and unit == "celsius":
+        # In case the min / max values are None, find the right defaults
+        emb_min_v, emb_max_v = self.embedded_range(unit)
+        min_v = emb_min_v if min_v is None else min_v
+        max_v = emb_max_v if max_v is None else max_v
+
+        # Convert min/max values to kelvin if necessary
+        if unit == "celsius":
             min_v = 273.15 + min_v
             max_v = 273.15 + max_v
-        elif mode == "minmax" and unit == "fahrenheit":
+        elif unit == "fahrenheit":
             min_v = 273.15 + (min_v - 32.0) / 1.8
             max_v = 273.15 + (max_v - 32.0) / 1.8
+        mode = unit if unit == "percentiles" else "minmax"
+        assert mode in normalizer.keys()
 
+        # Render
         normalized = normalizer[mode](min_v, max_v, self.kelvin)
         if palette == "grayscale":
             # Strategy for grayscale is very different from when using a map
@@ -207,7 +223,7 @@ class FlyrThermogram:
             outshape = rendered.shape + (3,)
             repeated = np.broadcast_to(rendered[..., None], outshape)
             return np.clip(repeated, 0, 255)  # return grayscale
-        if palette == "embedded" and self.palette is not None:
+        elif palette == "embedded" and self.palette is not None:
             palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map
 
@@ -284,36 +300,71 @@ class FlyrThermogram:
         metadata.update(kwargs)
         return FlyrThermogram(thermal, metadata, optical)
 
+    def embedded_range(self, unit: str) -> Tuple[float, float]:
+        range_median = self.__metadata["raw_value_median"]
+        range_half = self.__metadata["raw_value_range"] / 2
+
+        raw_vals = np.array([[range_median - range_half, range_median + range_half]])
+        min_v, max_v = self.__raw_to_kelvin_with_metadata(raw_vals).squeeze()
+        if unit == "celsius":
+            min_v = min_v - 273.15
+            max_v = max_v - 273.15
+        elif unit == "fahrenheit":
+            min_v = (min_v - 273.15) * 1.8 + 32.00
+            max_v = (max_v - 273.15) * 1.8 + 32.00
+
+        return (min_v, max_v)
+
+    def __raw_to_kelvin_with_metadata(self, thermal) -> Array[np.float64, ..., ...]:
+        return FlyrThermogram.__raw_to_kelvin(
+            thermal,
+            self.__metadata["emissivity"],
+            self.__metadata["object_distance"],
+            self.__metadata["atmospheric_temperature"],
+            self.__metadata["ir_window_temperature"],
+            self.__metadata["ir_window_transmission"],
+            self.__metadata["reflected_apparent_temperature"],
+            self.__metadata["relative_humidity"],
+            self.__metadata["planck_r1"],
+            self.__metadata["planck_r2"],
+            self.__metadata["planck_b"],
+            self.__metadata["planck_f"],
+            self.__metadata["planck_o"],
+            self.__metadata["atmospheric_trans_alpha1"],
+            self.__metadata["atmospheric_trans_alpha2"],
+            self.__metadata["atmospheric_trans_beta1"],
+            self.__metadata["atmospheric_trans_beta2"],
+            self.__metadata["atmospheric_trans_x"],
+        )
+
+    @staticmethod
     def __raw_to_kelvin(
-        self,
-        emissivity: float = 1.0,
-        object_distance: float = 1.0,
-        atmospheric_temperature: float = 293.15,
-        ir_window_temperature: float = 293.15,
-        ir_window_transmission: float = 1.0,
-        reflected_apparent_temperature: float = 293.15,
-        relative_humidity: float = 0.5,
-        planck_r1: float = 21106.77,
-        planck_r2: float = 0.012545258,
-        planck_b: float = 1501.0,
-        planck_f: int = 1,
-        planck_o: int = -7340,
-        atmospheric_trans_alpha1: float = 0.006569,
-        atmospheric_trans_alpha2: float = 0.01262,
-        atmospheric_trans_beta1: float = -0.002276,
-        atmospheric_trans_beta2: float = -0.00667,
-        atmospheric_trans_x: float = 1.9,
+        thermal,
+        emissivity,
+        object_distance,
+        atmospheric_temperature,
+        ir_window_temperature,
+        ir_window_transmission,
+        reflected_apparent_temperature,
+        relative_humidity,
+        planck_r1,
+        planck_r2,
+        planck_b,
+        planck_f,
+        planck_o,
+        atmospheric_trans_alpha1,
+        atmospheric_trans_alpha2,
+        atmospheric_trans_beta1,
+        atmospheric_trans_beta2,
+        atmospheric_trans_x,
     ) -> Array[np.float64, ..., ...]:
         """ Use the details camera info metadata to translate the raw
             temperatures to °Kelvin.
 
-            The method is expected to be called with the `metadata` member
-            variable as its key words arguments, e.g.
-            `__raw_to_kelvin(**self.camera_info)`. Missing values are filled
-            with the parameters' default values.
-
             Parameters
             ----------
+            thermal: Array[float, ..., ...]
+                The thermal data to convert from raw values to kelvin
             emissivity : float
             object_distance : float
                 Unit is meters
@@ -396,7 +447,7 @@ class FlyrThermogram:
             ]
         )
 
-        raw_obj = self.__thermal.astype(np.float64)
+        raw_obj = thermal.astype(np.float64)
         raw_obj /= emissivity * tau1 * ir_window_transmission * tau2
         raw_obj -= subtraction
 

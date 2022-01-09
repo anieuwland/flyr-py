@@ -17,7 +17,7 @@
 import os
 import struct
 from io import BytesIO, BufferedIOBase
-from typing import Dict, List, Optional, BinaryIO, Any, Tuple, Union
+from typing import Dict, List, Optional, BinaryIO, Tuple, Union
 
 # Third party imports
 import numpy as np
@@ -26,7 +26,6 @@ from PIL import Image
 
 # Self imports
 from .thermogram import FlyrThermogram
-from .palettes.embedded import ycc_to_rgb
 from .palette_info import Palette
 
 
@@ -69,7 +68,9 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
     """
     if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
         with open(path_or_stream, "rb") as flirh:
-            return unpack(flirh)
+            thermogram = unpack(flirh)
+        thermogram.path = path_or_stream
+        return thermogram
     elif isinstance(path_or_stream, BufferedIOBase):
         stream = path_or_stream
         flir_app1_stream = extract_flir_app1(stream)
@@ -383,7 +384,7 @@ def parse_embedded_image(
 def parse_camera_info(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
 ) -> Dict[str, Union[int, float]]:
-    (entry_idx, _, offset, length) = metadata
+    (_, _, offset, _) = metadata
     stream.seek(offset + 32)
 
     emissivity = stream.read(4)
@@ -412,6 +413,14 @@ def parse_camera_info(
     planck_o = stream.read(4)
     planck_r2 = stream.read(4)
 
+    stream.seek(offset + 784)
+    raw_value_range_min = stream.read(2)
+    raw_value_range_max = stream.read(2)
+
+    stream.seek(offset + 824)
+    raw_value_median = stream.read(4)
+    raw_value_range = stream.read(4)
+
     # Create result dictionary
     float_from_bytes = lambda v: struct.unpack("f", v)[0]
     camera_info = {
@@ -432,6 +441,10 @@ def parse_camera_info(
         "atmospheric_trans_beta1": float_from_bytes(atmospheric_trans_beta1),
         "atmospheric_trans_beta2": float_from_bytes(atmospheric_trans_beta2),
         "atmospheric_trans_x": float_from_bytes(atmospheric_trans_x),
+        "raw_value_range_min": struct.unpack("H", raw_value_range_min)[0],
+        "raw_value_range_max": struct.unpack("H", raw_value_range_max)[0],
+        "raw_value_median": struct.unpack("i", raw_value_median)[0],
+        "raw_value_range": struct.unpack("i", raw_value_range)[0],
     }
 
     to_round = [
@@ -443,8 +456,7 @@ def parse_camera_info(
         k: round(v, 2) if k in to_round else v for k, v in camera_info.items()
     }
 
-    # Filter out zero values
-    return {k: v for k, v in camera_info.items() if v}
+    return camera_info
 
 
 def parse_palette_info(
@@ -495,6 +507,7 @@ def parse_palette_info(
 
 if __name__ == "__main__":
     import sys
+    from pprint import pprint
 
     if not len(sys.argv) == 2:
         print("Usage: flyr.py <path_to_flir_file>")
@@ -502,6 +515,9 @@ if __name__ == "__main__":
 
     file_path = sys.argv[1]
     thermogram = unpack(file_path)
+
+    pprint(thermogram.metadata)
+    stem = ".".join(os.path.basename(file_path).split(".")[:-1])
     if thermogram.palette is not None:
-        thermogram.palette.render_pil().save("palette.png")
-    thermogram.render_pil().save("render.png")
+        thermogram.palette.render_pil().save(f"{stem}-palette.png")
+    thermogram.render_pil().save(f"{stem}-render.png")

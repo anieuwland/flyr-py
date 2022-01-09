@@ -1,5 +1,7 @@
 from typing import List
+import os
 
+import flyr
 
 passing = [
     "flir_c5_1.jpg",
@@ -53,6 +55,12 @@ passing = [
     "flir_thermocam_b400_2.jpg",
     "flir_thermocam_b400_3.jpg",
 ]
+
+
+passing_unpacked = [flyr.unpack(os.path.join("thermograms", f)) for f in passing]
+
+
+failing_metadata: List[str] = []
 
 
 failing_tiff: List[str] = []

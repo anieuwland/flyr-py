@@ -4,6 +4,8 @@ Flyr ChangeLog
 ## Upcoming
 - Added extracting the palette embedded in the file.
 - Default palette for `render()` is now the embedded palette.
+- Added extracting the original render range embedded in the file.
+- Default render range is now this range.
 - Support for many more cameras, specifically those storing thermal data as raw
   data. Known models: SC660, ThermaCAM B400, E30, E30BX, E40, E50, E60BX.
 
@@ -35,7 +37,7 @@ Flyr ChangeLog
 - Bumped to 1.0.0, because while not feature complete (more cameras to
   support, better error handling), it is in a good usable state.
 
-## [0.4.6] - 2020-08-09
+## 0.4.6 - 2020-08-09
 - Extracting the embedded image (or optical data as opposed to thermal data) is
   now supported as well.
 - The FlyrThermogram objects sport a render() convenience function that renders
