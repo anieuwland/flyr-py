@@ -505,19 +505,43 @@ def parse_palette_info(
     )
 
 
-if __name__ == "__main__":
-    import sys
+def main():
+    import argparse
+    import warnings
+    import traceback as tb
     from pprint import pprint
 
-    if not len(sys.argv) == 2:
-        print("Usage: flyr.py <path_to_flir_file>")
-        exit()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--camera-info", "-c", action="store_true", default=False, required=False
+    )
+    parser.add_argument("--palette-dest", "-p", default="", required=False)
+    parser.add_argument("--render-dest", "-r", default="", required=False)
+    parser.add_argument("thermogram")
+    args = parser.parse_args()
 
-    file_path = sys.argv[1]
-    thermogram = unpack(file_path)
+    script = os.path.basename(__file__)
+    if not os.path.isfile(args.thermogram):
+        print(f"{script}: error: file {args.thermogram} doesn't exist")
+        exit(1)
 
-    pprint(thermogram.metadata)
-    stem = ".".join(os.path.basename(file_path).split(".")[:-1])
-    if thermogram.palette is not None:
-        thermogram.palette.render_pil().save(f"{stem}-palette.png")
-    thermogram.render_pil().save(f"{stem}-render.png")
+    try:
+        thermogram = unpack(args.thermogram)
+
+        if args.camera_info:
+            pprint(thermogram.metadata)
+
+        if args.palette_dest and thermogram.palette is not None:
+            thermogram.palette.render_pil().save(args.palette_dest)
+        elif args.palette_dest:
+            warnings.warn(f"{script}: warning: no palette was extracted")
+
+        if args.render_dest:
+            thermogram.render_pil().save(args.render_dest)
+    except Exception as e:
+        msg = f"{tb.format_exc()}\n{script}: error: faield unpacking {args.thermogram}"
+        print(msg)
+
+
+if __name__ == "__main__":
+    main()

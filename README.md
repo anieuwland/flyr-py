@@ -19,15 +19,22 @@ Flyr is installable from [PyPi](https://pypi.org/project/flyr/):
 pip install flyr
 ```
 
-## Upcoming features
+## Latest additional features
 
-These are features already implemented and merged into the master branch, but not released yet. Also the CHANGELOG.md for feature history.
+These features appeared in 3.0.0. Also see the CHANGELOG.md for feature history.
 
 * Support for many more cameras, specifically those storing thermal data as raw data, such as the SC660, ThermaCAM B400, E30, E30BX, E40, E50, E60BX and more
 * Extraction of the palette embedded in the FLIR file
 * Rendering by default with the embedded palette
 * Extraction of the original render range embedded in the file.
 * Default render range is now this range.
+* Added an executable called `flyr` to render, print the camera info or extract the palette
+
+## Upcoming features
+
+These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
+
+Currently there are none.
 
 ## Usage and features
 ### Different units

@@ -13,7 +13,6 @@ img = thermogram_095.render_pil(
     min_v=20.6,  # Important! Impacts which temperatures map to which colors
     max_v=33.8,  # Important! Impacts which temperatures map to which colors
     unit="celsius",  # Our minimum and maximum values are in celsius
-    mode="minmax",
     palette="turbo",
 )
 img.save("emissivity-095-original.png")
@@ -25,7 +24,7 @@ img = thermogram_100.render_pil(
     # We only do this here to show it is possible. Celsius works fine too.
     min_v=20.6 + 273.15,
     max_v=33.8 + 273.15,
-    mode="minmax",
+    unit="celsius",
     palette="turbo",
 )
 img.save("emissivity-100-adjusted.png")
@@ -49,6 +48,6 @@ for e_int in range(1, 11):
         # temperature range
         thermogram = thermogram.adjust_metadata(emissivity=e)
         img = thermogram.render_pil(
-            min_v=min_temp, max_v=max_temp, mode="minmax", palette=p
+            min_v=min_temp, max_v=max_temp, unit="minmax", palette=p
         )
         img.save(o)

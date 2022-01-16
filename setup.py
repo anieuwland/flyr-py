@@ -46,7 +46,7 @@ setup(
         "Author website": "http://nimmerfort.eu",
     },
     download_url=f"https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-{version}.tar.gz",
-    keywords=["flir", "thermography"],
+    keywords=["flir", "thermography", "heat imagery"],
     install_requires=["numpy", "nptyping==0.3.1", "pillow"],
     python_requires=">=3.5",
     classifiers=[
@@ -67,4 +67,5 @@ setup(
         "Topic :: Software Development :: Libraries :: Python Modules",
         "Typing :: Typed",
     ],
+    entry_points={"console_scripts": ["flyr=flyr.flyr:main"]},
 )
