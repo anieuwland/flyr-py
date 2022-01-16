@@ -539,7 +539,7 @@ def main():
         if args.render_dest:
             thermogram.render_pil().save(args.render_dest)
     except Exception as e:
-        msg = f"{tb.format_exc()}\n{script}: error: faield unpacking {args.thermogram}"
+        msg = f"{tb.format_exc()}\n{script}: error: failed unpacking {args.thermogram}"
         print(msg)
 
 
