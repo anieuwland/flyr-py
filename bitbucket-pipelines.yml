@@ -64,8 +64,12 @@ pipelines:
           image: python:3.9
           script:
             - echo $BITBUCKET_TAG
-            # - python3 -c "from setup import get_version; print(get_version())"
+            - echo $BITBUCKET_TAG > VERSION.txt
+            - cat VERSION.txt
+            - python3 -c "from setup import get_version; print(get_version())"
             - python3 setup.py sdist
+            - cd dist
+            - pip install flyr-*.*.*.tar.gz
           artifacts:
             - dist/**
       - parallel:

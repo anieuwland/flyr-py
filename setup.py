@@ -11,24 +11,28 @@ with open(os.path.join(this_dir, "README.md"), encoding="utf-8") as f:
 
 # Identify version number
 def get_version() -> str:
-    version = os.environ.get("BITBUCKET_TAG", "")
-    if (
-        # Check if version is an invalid version release tag string
-        not version
-        or not isinstance(version, str)
-        or len(version) < 5
-        or version[0] != "v"
-        or len(version[1:].split(".")) != 3
-        or not all([d.isdigit() for d in version[1:].split(".")])
-    ):
-        return datetime.today().strftime("0.%Y.%-m.%-d.dev0")
-    else:
-        return version.strip("v")
+    parent_dir = os.path.dirname(__file__)
+    version_file = os.path.join(parent_dir, "VERSION.txt")
+    assert os.path.isfile(version_file)
+    with open(version_file) as fh:
+        version = fh.read().strip()
+
+    version_parts = version[1:].split(".")
+    valid_version = (
+        len(version) >= 5
+        and version[0] == "v"
+        and len(version_parts) >= 3
+        and version_parts[0].isdigit()
+        and version_parts[1].isdigit()
+        and version_parts[2].isdigit()
+    )
+    assert valid_version
+
+    return version.strip("v")
 
 
 version = get_version()
 
-# Start build
 setup(
     name="flyr",
     packages=["flyr", "flyr.palettes"],
