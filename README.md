@@ -21,14 +21,11 @@ pip install flyr
 
 ## Latest additional features
 
-These features appeared in 3.0.0. Also see the CHANGELOG.md for feature history.
+These features appeared in 3.1.0. Also see the CHANGELOG.md for feature history.
 
-* Support for many more cameras, specifically those storing thermal data as raw data, such as the SC660, ThermaCAM B400, E30, E30BX, E40, E50, E60BX and more
-* Extraction of the palette embedded in the FLIR file
-* Rendering by default with the embedded palette
-* Extraction of the original render range embedded in the file.
-* Default render range is now this range.
-* Added an executable called `flyr` to render, print the camera info or extract the palette
+- Added ability to render picture-in-pictures
+- Added ability to emphasize edges in renders using the optical data
+- Added options to the flyr executable for the above two features
 
 ## Upcoming features
 
@@ -43,7 +40,7 @@ Thermal data is available in kelvin, celsius and fahrenheit.
 ```python
 import flyr
 
-flir_path = "thermograms/flir_e5_2.jpg"
+flir_path = "thermograms/flir_c5_1.jpg"
 thermogram = flyr.unpack(flir_path)
 
 thermal = thermogram.kelvin  # As kelvin
@@ -106,6 +103,32 @@ thermogram.render_pil(
 ).save(f"render-percentiles.png")
 ```
 
+### Edge emphasis for better delineation
+![Example of five renders with and without edges emphasized](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_edge_emphasis.png)
+
+If optical imagery is present, it can be used to detect edges and more sharply delinate them. Used the `edge_emphasis` parameter with a value between 0 and 1 to enable it.
+
+```python
+import flyr
+
+thermogram = flyr.unpack("flir_e6_1.jpg")
+thermogram.render_pil(edge_emphasis=0.0).save("render-no-edge-emphasis.png")
+thermogram.render_pil(edge_emphasis=0.275).save("render-edge-emphasis.png")
+```
+
+### Putting the Picture in the Picture
+![Example of a render pictured in a photographed (Picture-in-Picture)](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_picture_in_picture_example.png)
+
+Renders and optical imagery can also be combined according to the Picture-in-Picture mode.
+
+```python
+import flyr
+
+thermogram = flyr.unpack("flir_e40_4.jpg")
+thermogram.picture_in_picture_pil(render_opacity=0.8).save("pip.png")
+```
+
+
 ### Adjustable camera settings
 ![Examples of different RGB renders of the same thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_render_emissivities.png)
 
@@ -130,6 +153,8 @@ for e in emissivities:
     render.save(f"render-{e}.png")
 ```
 
+
+
 ### Read from file, from file handle or binary stream
 Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data. Alternatively, first open the file in binary mode for reading and and pass the the file handle to `flyr.unpack`.
 
@@ -139,7 +164,9 @@ import flyr
 # From file path
 flir_path = "thermograms/flir_e5_2.jpg"
 thermogram = flyr.unpack(flir_path)  # From file path
+```
 
+```python
 # From file handle / binary stream
 with open(flir_path, "rb") as flir_handle:  # In binary mode!
     thermogram = flyr.unpack(flir_handle)

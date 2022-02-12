@@ -51,3 +51,5 @@ thermograms/flir_e75_2.jpg filter=lfs diff=lfs merge=lfs -text
 thermograms/flir_one_pro_next_gen_1.jpg filter=lfs diff=lfs merge=lfs -text
 thermograms/flir_one_pro_next_gen_2.jpg filter=lfs diff=lfs merge=lfs -text
 thermograms/flir_sc660_2.jpg filter=lfs diff=lfs merge=lfs -text
+thermograms/flir_e40_4.jpg filter=lfs diff=lfs merge=lfs -text
+thermograms/flir_e5_2-pip.jpg filter=lfs diff=lfs merge=lfs -text

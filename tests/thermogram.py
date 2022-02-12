@@ -45,7 +45,7 @@ def test_renders(thermogram: flyr.FlyrThermogram):
     c = thermogram.celsius
     f = thermogram.fahrenheit
     r = thermogram.render()
-    r_pil = thermogram.render_pil()
+    r_pil = thermogram.render_pil(edge_emphasis=1.0)
 
     assert isinstance(r, np.ndarray)
     assert isinstance(r_pil, PIL.Image.Image)
@@ -132,6 +132,43 @@ def test_correct_embedded_range(t: flyr.FlyrThermogram):
     tolerance = 0.21  # TODO Further reduce tolerance
     assert math.isclose(round(min_v, ref_num_decs), ref_min_v, abs_tol=tolerance)
     assert math.isclose(round(max_v, ref_num_decs), ref_max_v, abs_tol=tolerance)
+
+
+@pytest.mark.parametrize("t", defs.passing_unpacked, ids=defs.passing)
+def test_picture_in_picture(t: flyr.FlyrThermogram):
+    if t.optical is None:
+        try:
+            t.picture_in_picture_pil()
+            assert False, "Should fail due to missing optical imagery"
+        except:
+            pass
+    else:
+        pip = t.picture_in_picture_pil(edge_emphasis=0.275)
+        assert isinstance(pip, PIL.Image.Image)
+        render = t.render_pil()
+        pip = t.picture_in_picture_pil(
+            render=render, render_opacity=0.5, render_crop=False
+        )
+        assert isinstance(pip, PIL.Image.Image)
+
+
+@pytest.mark.parametrize("t", defs.passing_unpacked, ids=defs.passing)
+def embossment_masks(t: flyr.FlyrThermogram):
+    if t.optical is None:
+        try:
+            t.picture_in_picture_pil()
+            assert False, "Should fail due to missing optical imagery"
+        except:
+            pass
+    else:
+        e, o = t.embossment_masks()
+        assert isinstance(e, np.ndarray)
+        assert isinstance(o, np.ndarray)
+        assert e.shape == o.shape
+
+        e, o = t.embossment_masks_pil(opacity=1.0)
+        assert isinstance(e, PIL.Image.Image)
+        assert isinstance(o, PIL.Image.Image)
 
 
 @pytest.mark.parametrize("t", defs.passing_unpacked, ids=defs.passing)

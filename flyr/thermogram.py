@@ -12,7 +12,8 @@ from typing import List, Optional, Dict, Tuple, Union
 
 import flyr.palettes as palettes
 import flyr.normalization as norm
-import flyr.palette_info as pinfo
+import flyr.palette_info as pal
+import flyr.picture_in_picture as pip
 
 
 class FlyrThermogram:
@@ -36,7 +37,8 @@ class FlyrThermogram:
     __metadata: Dict[str, Union[float, int]]
     __metadata_adjustments: Dict[str, Union[float, int]]
     __optical: Optional[Array[int, ..., ..., 3]]
-    palette: Optional[pinfo.Palette]
+    palette: Optional[pal.Palette]
+    pip_info: Optional[pip.PictureInPicture]
     path: Optional[str]
 
     def __init__(
@@ -44,7 +46,8 @@ class FlyrThermogram:
         thermal: Array[np.int64, ..., ...],
         metadata: Dict[str, Union[float, int]],
         optical: Optional[Array[np.uint8, ..., ..., 3]] = None,
-        palette: Optional[pinfo.Palette] = None,
+        palette: Optional[pal.Palette] = None,
+        picture_in_picture: Optional[pip.PictureInPicture] = None,
         path: Optional[str] = None,
         metadata_adjustments: Dict[str, Union[float, int]] = {},
     ):
@@ -68,6 +71,9 @@ class FlyrThermogram:
                 The palette embedded in the file, which can be used to render
                 with by default. Is `None` by default in which case a grayscale
                 palette is used.
+            picture_in_picture: Optional[pip.PictureInPicture]
+                The picture-in-picture settings useful for stacking optical and
+                thermal data.
             path: Optional[str]
                 The path to the original file. Is only used to determine this
                 this object's identifier and can safely be left `None`
@@ -86,6 +92,7 @@ class FlyrThermogram:
         self.__metadata = metadata.copy()
         self.__metadata_adjustments = metadata_adjustments.copy()
         self.palette = palette
+        self.pip_info = picture_in_picture
         self.path = path
 
     @property
@@ -137,7 +144,7 @@ class FlyrThermogram:
         return None if self.__optical is None else self.__optical.copy()
 
     @property
-    def optical_pil(self) -> Image:
+    def optical_pil(self) -> Image.Image:
         """ Returns the thermogram's embedded photo as a Pillow `Image`.
 
             Returns
@@ -244,16 +251,142 @@ class FlyrThermogram:
             palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map
 
-    def render_pil(self, **kwargs) -> Image:
-        """ Renders the thermogram, but returns a pillow Image object. See
-            `render()` for documentation on the parameters and other details.
+    def render_pil(self, edge_emphasis: float = 0.0, **kwargs) -> Image.Image:
+        """ Renders the thermogram, but returns a pillow Image object.
+
+            See `render()` for documentation on the parameters and other details.
+            The parameters listed below are extra exclusive for `render_pil()`.
+
+            Parameters
+            ----------
+            edge_emphasis: float
+                Default is `0.0`. The strength with which to enhance the render's
+                edges, using the optical image as a base. The value must be between
+                `0.0` and `1.0`, where the first means no emphasis. No edge emphasis
+                happens in case there is no optical image present.
 
             Returns
             -------
             PIL.Image
                 A pillow Image of the rendered thermogram.
         """
-        return Image.fromarray(self.render(**kwargs))
+        render_pil = Image.fromarray(self.render(**kwargs))
+        if self.__optical is not None and self.pip_info and edge_emphasis > 0.0:
+            ratio = self.pip_info.real_to_ir
+            offset_x = self.pip_info.offset_x
+            offset_y = self.pip_info.offset_y
+
+            ratio = self.__optical.shape[1] / render_pil.size[0] / ratio
+            src_size = render_pil.size
+            dst_size = (
+                round(render_pil.size[0] * ratio),
+                round(render_pil.size[1] * ratio),
+            )
+            # render_pil = render_pil.resize(dst_size)
+
+            height, width = self.__optical.shape[:2]
+            origin_x, origin_y = width // 2, height // 2
+            origin_x = origin_x - dst_size[0] // 2 + offset_x
+            origin_y = origin_y - dst_size[1] // 2 + offset_y
+
+            thermal_surface = (
+                origin_x,
+                origin_y,
+                origin_x + dst_size[0],
+                origin_y + dst_size[1],
+            )
+            embossment, opacity = self.embossment_masks_pil(opacity=edge_emphasis)
+            embossment = embossment.crop(thermal_surface).resize(src_size)
+            opacity = opacity.crop(thermal_surface).resize(src_size)
+
+            render_pil = render_pil.convert("RGBA")
+            render_pil.paste(embossment, (0, 0), opacity)
+        return render_pil.convert("RGB")
+
+    def picture_in_picture_pil(
+        self,
+        render: Optional[Image.Image] = None,
+        render_opacity: float = 1.0,
+        render_crop: bool = True,
+        edge_emphasis: float = 0.0,
+    ) -> Image.Image:
+        if self.__optical is None or self.pip_info is None:
+            raise ValueError("Impossible operation due missing information")
+
+        ratio = self.pip_info.real_to_ir
+        offset_x = self.pip_info.offset_x
+        offset_y = self.pip_info.offset_y
+        render_opacity = min(max(render_opacity, 0.0), 1.0)
+
+        optical_pil = self.optical_pil.convert("RGBA")
+        render_pil = render
+        if render_pil is None:
+            render_pil = self.render_pil(edge_emphasis=edge_emphasis)
+
+        ratio = optical_pil.size[0] / render_pil.size[0] / ratio
+        dst = (round(render_pil.size[0] * ratio), round(render_pil.size[1] * ratio))
+        if render_crop:
+            render_pil = render_pil.crop(self.pip_info.crop_box)
+
+        dst = (round(render_pil.size[0] * ratio), round(render_pil.size[1] * ratio))
+        render_pil = render_pil.resize(dst)
+        render_alpha_mask = render_pil.copy()
+        render_alpha_mask.putalpha(round(255 * render_opacity))
+
+        width, height = optical_pil.size
+        origin_x, origin_y = width // 2, height // 2
+        origin_x = origin_x - render_pil.size[0] // 2 + offset_x
+        origin_y = origin_y - render_pil.size[1] // 2 + offset_y
+
+        optical_pil.paste(render_pil, (origin_x, origin_y), render_alpha_mask)
+        return optical_pil.convert("RGB")
+
+    def embossment_masks(self, opacity: float = 0.275) -> Tuple[np.array, np.array]:
+        opacity = min(max(opacity, 0.0), 1.0)
+        if self.__optical is None:
+            raise ValueError("Impossible operation due to missing optical image")
+
+        # Define azimuth, elevation, and depth
+        ele = np.pi / 2.2  # radians
+        azi = np.pi / 4.0  # radians
+        dep = 15.0  # (0-100)
+
+        # Get a B&W version of the image
+        img = Image.fromarray(self.__optical).convert("L")
+        # img = img.resize(size)
+        arr_embossment = np.asarray(img).astype(float)
+
+        # Find the gradient and adjust the gradient by the depth factor
+        grad_x, grad_y = np.gradient(arr_embossment)
+        grad_x = grad_x * dep / 100.0
+        grad_y = grad_y * dep / 100.0
+
+        # Get the unit incident ray
+        gd = np.cos(ele)  # length of projection of ray on ground plane
+        dx = gd * np.cos(azi)
+        dy = gd * np.sin(azi)
+        dz = np.sin(ele)
+
+        # Find the unit normal vectors for the image
+        leng = np.sqrt(grad_x ** 2 + grad_y ** 2 + 1.0)
+        uni_x = grad_x / leng
+        uni_y = grad_y / leng
+        uni_z = 1.0 / leng
+
+        # Take the dot product, avoiding overflow
+        arr_embossment = 255 * (dx * uni_x + dy * uni_y + dz * uni_z)
+        arr_embossment = arr_embossment.clip(0, 255).astype(np.uint8)
+
+        # Threshold non-edges to be white and see-through
+        arr_embossment[arr_embossment > 180] = 255
+        arr_embossment = arr_embossment.astype(np.uint8)
+        arr_opacity = np.full_like(arr_embossment, fill_value=round(opacity * 255))
+        arr_opacity[arr_embossment > 180] = 0
+        return arr_embossment, arr_opacity
+
+    def embossment_masks_pil(self, **kwargs) -> Tuple[Image.Image, Image.Image]:
+        e, o = self.embossment_masks(**kwargs)
+        return Image.fromarray(e), Image.fromarray(o)
 
     def adjust_metadata(
         self, in_place=False, **kwargs: Union[float, int]
@@ -319,6 +452,7 @@ class FlyrThermogram:
             self.__metadata.copy(),
             None if self.__optical is None else self.__optical.copy(),
             palette=self.palette,
+            picture_in_picture=self.pip_info,
             metadata_adjustments=metadata_adjustments,
             path=self.path,
         )
@@ -467,13 +601,7 @@ class FlyrThermogram:
         raw_atm2_attn = (1 - tau2) / term3 / tau2 * raw_atm2
 
         subtraction = fsum(
-            [
-                raw_atm1_attn,
-                raw_atm2_attn,
-                raw_wind_attn,
-                raw_refl1_attn,
-                raw_refl2_attn,
-            ]
+            [raw_atm1_attn, raw_atm2_attn, raw_wind_attn, raw_refl1_attn, raw_refl2_attn]
         )
 
         raw_obj = thermal.astype(np.float64)

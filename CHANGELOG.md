@@ -3,6 +3,11 @@ Flyr ChangeLog
 
 ## Upcoming
 
+## 3.1.0 - 2022-02-12
+- Added ability to render picture-in-pictures
+- Added ability to emphasize edges in renders using the optical data
+- Added options to the flyr executable for the above two features
+
 ## 3.0.0 - 2022-01-16
 - Added extracting the palette embedded in the file.
 - Default palette for `render()` is now the embedded palette.
