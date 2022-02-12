@@ -66,7 +66,7 @@ pipelines:
             - echo $BITBUCKET_TAG
             - echo $BITBUCKET_TAG > VERSION.txt
             - cat VERSION.txt
-            - python3 -c "from setup import get_version; print(get_version())"
+            - python3 -c "import version; print(version.get())"
             - python3 setup.py sdist
             - cd dist
             - pip install flyr-*.*.*.tar.gz
