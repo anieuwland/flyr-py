@@ -324,7 +324,6 @@ class FlyrThermogram:
             render_pil = self.render_pil(edge_emphasis=edge_emphasis)
 
         ratio = optical_pil.size[0] / render_pil.size[0] / ratio
-        dst = (round(render_pil.size[0] * ratio), round(render_pil.size[1] * ratio))
         if render_crop:
             render_pil = render_pil.crop(self.pip_info.crop_box)
 
