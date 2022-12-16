@@ -15,7 +15,7 @@ definitions:
         script: &staticanalysis
           - python --version
           # Intalling flyr and checking its code/formatting
-          - pip install mypy==0.790 black==19.3b0
+          - pip install mypy==0.971 black==19.3b0
           - pip install .
           - mypy flyr
           - find flyr -type f | grep \\.py$ | xargs black --check

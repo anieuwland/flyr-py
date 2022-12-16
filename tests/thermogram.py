@@ -54,6 +54,31 @@ def test_renders(thermogram: flyr.FlyrThermogram):
     assert r.shape[2] == 3
 
 
+__sample = defs.take_random_indices(2)
+
+
+@pytest.mark.parametrize(
+    "thermogram", defs.passing_unpacked[__sample], ids=defs.passing[__sample]
+)
+def test_masked_rendering(thermogram: flyr.FlyrThermogram):
+    thermal = thermogram.kelvin
+    half_height = thermal.shape[0] // 2
+    mask = np.zeros(thermal.shape, dtype=bool)
+    mask[:half_height] = True
+    embedded = thermogram.render(palette="embedded")
+    grayscale = thermogram.render(palette="grayscale")
+    masked = np.array(thermogram.render_pil(0.0, mask))
+    thermogram.render_pil(0.0, mask).save("masked.png")
+
+    blur_offset = 2
+    assert np.all(
+        masked[: half_height - blur_offset] == embedded[: half_height - blur_offset]
+    )
+    assert np.all(
+        masked[half_height + blur_offset :] == grayscale[half_height + blur_offset :]
+    )
+
+
 @pytest.mark.parametrize("thermogram", defs.passing_unpacked, ids=defs.passing)
 def test_palettes(thermogram: flyr.FlyrThermogram):
     if thermogram.identifier in ["flir_e40_1.jpg", "flir_sc660_2.jpg"]:
@@ -150,6 +175,13 @@ def test_picture_in_picture(t: flyr.FlyrThermogram):
             render=render, render_opacity=0.5, render_crop=False
         )
         assert isinstance(pip, PIL.Image.Image)
+
+        # Not real tests, but at least ensures the code is executed
+        mask = np.random.choice([False, True], size=t.kelvin.shape)
+        _ = np.array(t.picture_in_picture_pil(mask=mask, mask_mode="alternative"))
+        pip_class1 = t.picture_in_picture_pil(mask=mask, mask_mode="classical")
+        pip_class2 = t.picture_in_picture_pil(mask=mask)
+        assert np.all(pip_class1 == pip_class2)
 
 
 @pytest.mark.parametrize("t", defs.passing_unpacked, ids=defs.passing)

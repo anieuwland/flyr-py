@@ -4,25 +4,18 @@
 import os
 import warnings
 import numpy as np
-from numpy import ma
 
 from PIL import Image, ImageFilter
 from nptyping import Array
 from math import sqrt, exp, fsum
-from typing import List, Optional, Dict, Tuple, Union
+from typing import List, Optional, Dict, Tuple, Union, Any
 
 import flyr.palettes as palettes
 import flyr.normalization as norm
 import flyr.palette_info as pal
 import flyr.picture_in_picture as pip
+import flyr.image_manipulation as manip
 
-def _apply_mask_pil(self, **kwargs):
-    kwargs['image'] = np.asarray(kwargs['image'])
-    masked_image = self.apply_mask(**kwargs).filled(0)
-    return Image.fromarray(masked_image)
-    
-def _apply_mask(self, image, mask):
-    return ma.masked_array(image, np.invert(mask))
 
 class FlyrThermogram:
     """ A FlyrThermogram is a class providing read-only access to the data in a typical
@@ -259,11 +252,16 @@ class FlyrThermogram:
             palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map
 
-    def render_pil(self, edge_emphasis: Optional[float] = 0.0, mask: Optional[Array] = None, **kwargs) -> Image.Image:
+    def render_pil(
+        self,
+        edge_emphasis: float = 0.0,
+        mask: Optional[Array[bool, ..., ...]] = None,
+        **kwargs,
+    ) -> Image.Image:
         """ Renders the thermogram, but returns a pillow Image object.
 
             See `render()` for documentation on the parameters and other details.
-            The parameters listed below are extra exclusive for `render_pil()`.
+            The parameters listed below are exclusive for `render_pil()`.
 
             Parameters
             ----------
@@ -272,30 +270,31 @@ class FlyrThermogram:
                 edges, using the optical image as a base. The value must be between
                 `0.0` and `1.0`, where the first means no emphasis. No edge emphasis
                 happens in case there is no optical image present.
-             mask: numpy.ndarray
-                Default is None. The region where the choosen palette will be applied
+            mask: Optional[Array[bool, ..., ...]]
+                Default is `None`. The region where the choosen palette will be applied
                 and the edge emphasis enhancer. The mask must be a boolean type where
-                True refers to the region of interest.
+                True refers to the region of interest. Its shape must be the same as
+                the thermal data's.
 
             Returns
             -------
             PIL.Image
                 A pillow Image of the rendered thermogram.
         """
-        assert mask.dtype == 'bool' and type(mask) == np.ndarray and mask.shape == self.kelvin.shape
-        
-        fg_render_pil = Image.fromarray(self.render(**kwargs))
+        assert mask is None or (
+            isinstance(mask, np.ndarray)
+            and mask.dtype == "bool"
+            and mask.shape == self.kelvin.shape
+        )
+
+        bg_render_pil = fg_render_pil = Image.fromarray(self.render(**kwargs))
         if mask is not None and np.all(mask) is not True:
-            kwargs['palette'] = 'grayscale'
+            kwargs["palette"] = "grayscale"
             bg_render_pil = Image.fromarray(self.render(**kwargs))
+            roi_mask = Image.fromarray(mask).convert("L")
+            roi_mask = roi_mask.filter(ImageFilter.BoxBlur(2))
+            bg_render_pil.paste(fg_render_pil, (0, 0), roi_mask)
 
-            roi_mask = Image.fromarray(mask)\
-                .convert('L').filter(ImageFilter.BoxBlur(2))
-
-            bg_render_pil.paste(fg_render_pil, (0,0), roi_mask)
-        else:
-            bg_render_pil = fg_render_pil
-        
         if self.__optical is not None and self.pip_info and edge_emphasis > 0.0:
             ratio = self.pip_info.real_to_ir
             offset_x = self.pip_info.offset_x
@@ -322,10 +321,10 @@ class FlyrThermogram:
             embossment, opacity = self.embossment_masks_pil(opacity=edge_emphasis)
             embossment = embossment.crop(thermal_surface).resize(src_size)
             opacity = opacity.crop(thermal_surface).resize(src_size)
-            
+
             if mask is not None and np.all(mask) is not True:
-                embossment = self.apply_mask_pil(image=embossment, mask=mask)
-                opacity = self.apply_mask_pil(image=opacity, mask=mask)
+                embossment = manip.apply_mask_pil(embossment, mask)
+                opacity = manip.apply_mask_pil(opacity, mask)
 
             bg_render_pil = bg_render_pil.convert("RGBA")
             bg_render_pil.paste(embossment, (0, 0), opacity)
@@ -337,54 +336,52 @@ class FlyrThermogram:
         render_opacity: float = 1.0,
         render_crop: bool = True,
         edge_emphasis: float = 0.0,
-        mask: Opional[Array] = None,
-        mask_mode: str = "alternative"
+        mask: Optional[Array[bool, ..., ...]] = None,
+        mask_mode: str = "classical",
     ) -> Image.Image:
         if self.__optical is None or self.pip_info is None:
             raise ValueError("Impossible operation due missing information")
-        
-        assert mask_mode in ['classical', 'alternative']
+
+        assert mask_mode in ["classical", "alternative"]
 
         ratio = self.pip_info.real_to_ir
         offset_x = self.pip_info.offset_x
         offset_y = self.pip_info.offset_y
         render_opacity = min(max(render_opacity, 0.0), 1.0)
 
+        # Get the optical and render
         optical_pil = self.optical_pil.convert("RGBA")
-        render_pil = render
-        if render_pil is None:
-            render_pil = self.render_pil(edge_emphasis=edge_emphasis)
+        render_pil: Image.Image
+        if render is None:
+            # Render thermogram if none given, with mask if alternative mask mode
+            mask_ = mask if mask_mode == "alternative" else None
+            render_pil = self.render_pil(edge_emphasis=edge_emphasis, mask=mask_)
 
+            # Ensure there is an alpha channel and make transparent if classical mask mode
+            render_arr = np.array(render_pil.convert("RGBA"))
+            render_arr[:, :, 3] = round(255 * render_opacity)
+            if mask_mode == "classical" and mask is not None and np.any(np.invert(mask)):
+                render_arr[np.invert(mask)] = 0
+
+            render_pil = Image.fromarray(render_arr)
+        else:
+            render_pil = render.convert("RGBA")
+
+        # Resize the images according the picture-in-picture metadata
         ratio = optical_pil.size[0] / render_pil.size[0] / ratio
         if render_crop:
             render_pil = render_pil.crop(self.pip_info.crop_box)
 
         dst = (round(render_pil.size[0] * ratio), round(render_pil.size[1] * ratio))
         render_pil = render_pil.resize(dst)
-        
+
+        # Calculate placement and finish
         width, height = optical_pil.size
         origin_x, origin_y = width // 2, height // 2
         origin_x = origin_x - render_pil.size[0] // 2 + offset_x
         origin_y = origin_y - render_pil.size[1] // 2 + offset_y
-        
-        if mask_mode == 'alternative' and mask is not None and np.all(mask) is not True:
-            region_box = (
-                origin_x, origin_y,
-                origin_x + dst[0],
-                origin_y + dst[1]
-            )
-            bg_optical = optical_pil.crop(region_box)
 
-            mask = Image.fromarray(mask).convert('L')\
-                .resize(dst).filter(ImageFilter.BoxBlur(2))
-
-            bg_optical.paste(render_pil, (0,0), mask)
-            render_pil = bg_optical
-        
-        render_alpha_mask = render_pil.copy()
-        render_alpha_mask.putalpha(round(255 * render_opacity))
-
-        optical_pil.paste(render_pil, (origin_x, origin_y), render_alpha_mask)
+        optical_pil.paste(render_pil, (origin_x, origin_y), render_pil)
         return optical_pil.convert("RGB")
 
     def embossment_masks(self, opacity: float = 0.275) -> Tuple[np.array, np.array]:
@@ -399,8 +396,7 @@ class FlyrThermogram:
 
         # Get a B&W version of the image
         img = Image.fromarray(self.__optical).convert("L")
-        # img = img.resize(size)
-        arr_embossment = np.asarray(img).astype(float)
+        arr_embossment = np.array(img).astype(float)
 
         # Find the gradient and adjust the gradient by the depth factor
         grad_x, grad_y = np.gradient(arr_embossment)
