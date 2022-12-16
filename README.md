@@ -31,7 +31,7 @@ These features appeared in 3.1.0. Also see the CHANGELOG.md for feature history.
 
 These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
 
-Currently there are none.
+- Added ability to mask render images and mask render picture-in-pictures
 
 ## Usage and features
 ### Different units
@@ -103,6 +103,12 @@ thermogram.render_pil(
 ).save(f"render-percentiles.png")
 ```
 
+It's also possible to apply a palette to a specific part of rendered image, highlighting it. Just pass a boolean mask to `mask` parameter. 
+
+```python
+thermogram.render_pil(mask=mask)
+```
+
 ### Edge emphasis for better delineation
 ![Example of five renders with and without edges emphasized](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_edge_emphasis.png)
 
@@ -114,6 +120,12 @@ import flyr
 thermogram = flyr.unpack("flir_e6_1.jpg")
 thermogram.render_pil(edge_emphasis=0.0).save("render-no-edge-emphasis.png")
 thermogram.render_pil(edge_emphasis=0.275).save("render-edge-emphasis.png")
+```
+
+When a mask is applied, the edges are emphasized only on the region highlitghted.
+
+```python
+thermogram.render_pil(mask=mask, edge_emphasis=0.25)
 ```
 
 ### Putting the Picture in the Picture
@@ -128,6 +140,12 @@ thermogram = flyr.unpack("flir_e40_4.jpg")
 thermogram.picture_in_picture_pil(render_opacity=0.8).save("pip.png")
 ```
 
+As `render_pil` method, the `mask` parameter can be used to highlight a certain region of the image. There're two methods that a mask can work: "classical" (the picture in picture with a thermal mask highlighting the ROI region in the thermal image) or "alternative" (a thermal mask applied to the optical image), controlled by `mask_mode` parameter.
+
+```python
+thermogram.picture_in_picture_pil(mask=mask, mask_mode="classical").save("pip_classical.png")
+thermogram.picture_in_picture_pil(mask=mask, mask_mode="alternative").save("pip_alternative.png")
+```
 
 ### Adjustable camera settings
 ![Examples of different RGB renders of the same thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_render_emissivities.png)

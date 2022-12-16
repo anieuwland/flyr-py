@@ -4,8 +4,9 @@
 import os
 import warnings
 import numpy as np
+from numpy import ma
 
-from PIL import Image
+from PIL import Image, ImageFilter
 from nptyping import Array
 from math import sqrt, exp, fsum
 from typing import List, Optional, Dict, Tuple, Union
@@ -15,6 +16,13 @@ import flyr.normalization as norm
 import flyr.palette_info as pal
 import flyr.picture_in_picture as pip
 
+def _apply_mask_pil(self, **kwargs):
+    kwargs['image'] = np.asarray(kwargs['image'])
+    masked_image = self.apply_mask(**kwargs).filled(0)
+    return Image.fromarray(masked_image)
+    
+def _apply_mask(self, image, mask):
+    return ma.masked_array(image, np.invert(mask))
 
 class FlyrThermogram:
     """ A FlyrThermogram is a class providing read-only access to the data in a typical
@@ -251,7 +259,7 @@ class FlyrThermogram:
             palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map
 
-    def render_pil(self, edge_emphasis: float = 0.0, **kwargs) -> Image.Image:
+    def render_pil(self, edge_emphasis: Optional[float] = 0.0, mask: Optional[Array] = None, **kwargs) -> Image.Image:
         """ Renders the thermogram, but returns a pillow Image object.
 
             See `render()` for documentation on the parameters and other details.
@@ -264,25 +272,41 @@ class FlyrThermogram:
                 edges, using the optical image as a base. The value must be between
                 `0.0` and `1.0`, where the first means no emphasis. No edge emphasis
                 happens in case there is no optical image present.
+             mask: numpy.ndarray
+                Default is None. The region where the choosen palette will be applied
+                and the edge emphasis enhancer. The mask must be a boolean type where
+                True refers to the region of interest.
 
             Returns
             -------
             PIL.Image
                 A pillow Image of the rendered thermogram.
         """
-        render_pil = Image.fromarray(self.render(**kwargs))
+        assert mask.dtype == 'bool' and type(mask) == np.ndarray and mask.shape == self.kelvin.shape
+        
+        fg_render_pil = Image.fromarray(self.render(**kwargs))
+        if mask is not None and np.all(mask) is not True:
+            kwargs['palette'] = 'grayscale'
+            bg_render_pil = Image.fromarray(self.render(**kwargs))
+
+            roi_mask = Image.fromarray(mask)\
+                .convert('L').filter(ImageFilter.BoxBlur(2))
+
+            bg_render_pil.paste(fg_render_pil, (0,0), roi_mask)
+        else:
+            bg_render_pil = fg_render_pil
+        
         if self.__optical is not None and self.pip_info and edge_emphasis > 0.0:
             ratio = self.pip_info.real_to_ir
             offset_x = self.pip_info.offset_x
             offset_y = self.pip_info.offset_y
 
-            ratio = self.__optical.shape[1] / render_pil.size[0] / ratio
-            src_size = render_pil.size
+            ratio = self.__optical.shape[1] / bg_render_pil.size[0] / ratio
+            src_size = bg_render_pil.size
             dst_size = (
-                round(render_pil.size[0] * ratio),
-                round(render_pil.size[1] * ratio),
+                round(bg_render_pil.size[0] * ratio),
+                round(bg_render_pil.size[1] * ratio),
             )
-            # render_pil = render_pil.resize(dst_size)
 
             height, width = self.__optical.shape[:2]
             origin_x, origin_y = width // 2, height // 2
@@ -298,10 +322,14 @@ class FlyrThermogram:
             embossment, opacity = self.embossment_masks_pil(opacity=edge_emphasis)
             embossment = embossment.crop(thermal_surface).resize(src_size)
             opacity = opacity.crop(thermal_surface).resize(src_size)
+            
+            if mask is not None and np.all(mask) is not True:
+                embossment = self.apply_mask_pil(image=embossment, mask=mask)
+                opacity = self.apply_mask_pil(image=opacity, mask=mask)
 
-            render_pil = render_pil.convert("RGBA")
-            render_pil.paste(embossment, (0, 0), opacity)
-        return render_pil.convert("RGB")
+            bg_render_pil = bg_render_pil.convert("RGBA")
+            bg_render_pil.paste(embossment, (0, 0), opacity)
+        return bg_render_pil.convert("RGB")
 
     def picture_in_picture_pil(
         self,
@@ -309,9 +337,13 @@ class FlyrThermogram:
         render_opacity: float = 1.0,
         render_crop: bool = True,
         edge_emphasis: float = 0.0,
+        mask: Opional[Array] = None,
+        mask_mode: str = "alternative"
     ) -> Image.Image:
         if self.__optical is None or self.pip_info is None:
             raise ValueError("Impossible operation due missing information")
+        
+        assert mask_mode in ['classical', 'alternative']
 
         ratio = self.pip_info.real_to_ir
         offset_x = self.pip_info.offset_x
@@ -329,13 +361,28 @@ class FlyrThermogram:
 
         dst = (round(render_pil.size[0] * ratio), round(render_pil.size[1] * ratio))
         render_pil = render_pil.resize(dst)
-        render_alpha_mask = render_pil.copy()
-        render_alpha_mask.putalpha(round(255 * render_opacity))
-
+        
         width, height = optical_pil.size
         origin_x, origin_y = width // 2, height // 2
         origin_x = origin_x - render_pil.size[0] // 2 + offset_x
         origin_y = origin_y - render_pil.size[1] // 2 + offset_y
+        
+        if mask_mode == 'alternative' and mask is not None and np.all(mask) is not True:
+            region_box = (
+                origin_x, origin_y,
+                origin_x + dst[0],
+                origin_y + dst[1]
+            )
+            bg_optical = optical_pil.crop(region_box)
+
+            mask = Image.fromarray(mask).convert('L')\
+                .resize(dst).filter(ImageFilter.BoxBlur(2))
+
+            bg_optical.paste(render_pil, (0,0), mask)
+            render_pil = bg_optical
+        
+        render_alpha_mask = render_pil.copy()
+        render_alpha_mask.putalpha(round(255 * render_opacity))
 
         optical_pil.paste(render_pil, (origin_x, origin_y), render_alpha_mask)
         return optical_pil.convert("RGB")
