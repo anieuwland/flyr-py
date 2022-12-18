@@ -1,13 +1,13 @@
 # Flyr
 ![A picture of a FLIR thermogram, the embedded optical data and a Flyr render concatenated into one](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_intro.jpg)
 
-Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.
+Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on external tools.
 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 
 * Faster decoding because no new process needs to be started and in-memory data does not need to be communicated to this other process
 * More accurate, because Flyr uses all of the metadata to translate the raw values into Kelvin, while other projects have a certain set hardcoded. The differences are often about 0.1°C, but can be as high as 0.6°C.
-* Easier and robust installation and deployment, because `flyr` is completely installable from PyPI.
+* Easier and robust installation and deployment, because Flyr is completely installable from PyPI.
 * Arguably simpler use: no need to create a superfluous extraction object; simply call `thermogram = flyr.unpack(flir_file_path)` and done
 * Extra features (see feature section) such as different units, built-in rendering and adjustable thermal data.
 
@@ -21,8 +21,9 @@ pip install flyr
 
 ## Latest additional features
 
-These features appeared in 3.1.0. Also see the CHANGELOG.md for feature history.
+These features appeared in 3.2.0 and 3.1.0. Also see the CHANGELOG.md for feature history.
 
+- Added ability to mask renders or mask picture-in-pictures, thermally highlighting only the masked region
 - Added ability to render picture-in-pictures
 - Added ability to emphasize edges in renders using the optical data
 - Added options to the flyr executable for the above two features
@@ -30,8 +31,6 @@ These features appeared in 3.1.0. Also see the CHANGELOG.md for feature history.
 ## Upcoming features
 
 These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
-
-- Added ability to mask render images and mask render picture-in-pictures
 
 ## Usage and features
 ### Different units

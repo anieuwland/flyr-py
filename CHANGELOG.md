@@ -3,6 +3,10 @@ Flyr ChangeLog
 
 ## Upcoming
 
+## 3.2.0 - 2022-12-18
+- Added ability to mask renders or mask picture-in-pictures, thermally 
+  highlighting only the masked region.
+
 ## 3.1.0 - 2022-02-12
 - Added ability to render picture-in-pictures
 - Added ability to emphasize edges in renders using the optical data
