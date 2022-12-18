@@ -59,6 +59,9 @@ passing = np.array(
         "flir_thermocam_b400_1.jpg",
         "flir_thermocam_b400_2.jpg",
         "flir_thermocam_b400_3.jpg",
+        "flir_vue_pro_640_1.jpg",
+        "flir_xt2_1.jpg",
+        "flir_xt2_2.jpg",
     ]
 )
 
