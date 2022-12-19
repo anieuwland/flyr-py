@@ -111,7 +111,6 @@ def test_correct_embedded_range(t: flyr.FlyrThermogram):
         "flir_e8_wifi_3": ("celsius", -5.2, 3.3, 1),
         "flir_e8xt_1": ("celsius", 20.6, 33.8, 1),
         "flir_e8xt_2": ("celsius", -3.5, 8.0, 1),
-        "flir_e8xt_2": ("celsius", -3.5, 8.0, 1),
         "flir_e30_1": ("fahrenheit", 74.0, 98.0, 1),
         "flir_e30bx_1": ("celsius", 16.5, 36.6, 1),
         "flir_e40_1": ("celsius", 0.0, 35.0, 1),
