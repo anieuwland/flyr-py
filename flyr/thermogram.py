@@ -249,8 +249,8 @@ class FlyrThermogram:
             repeated = np.broadcast_to(rendered[..., None], outshape)
             repeated = np.clip(repeated, 0, 255)
             if palette == "grayscale-inverted":
-               repeated = np.invert(repeated)
-            return repeated # return grayscale
+                repeated = np.invert(repeated)
+            return repeated  # return grayscale
         elif palette == "embedded" and self.palette is not None:
             palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map

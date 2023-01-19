@@ -3,9 +3,11 @@ Flyr ChangeLog
 
 ## Upcoming
 
-## 3.2.0 - 2022-12-18
-- Added ability to mask renders or mask picture-in-pictures, thermally 
+## 3.2.0 - 2023-01-19
+- Added ability to mask renders or mask picture-in-pictures, thermally
   highlighting only the masked region.
+- Added ability to render to grayscale, but inverted using the name
+  'grayscale-inverted'.
 
 ## 3.1.0 - 2022-02-12
 - Added ability to render picture-in-pictures

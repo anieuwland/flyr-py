@@ -24,6 +24,7 @@ pip install flyr
 These features appeared in 3.2.0 and 3.1.0. Also see the CHANGELOG.md for feature history.
 
 - Added ability to mask renders or mask picture-in-pictures, thermally highlighting only the masked region
+- Added ability to render grayscale-inverted
 - Added ability to render picture-in-pictures
 - Added ability to emphasize edges in renders using the optical data
 - Added options to the flyr executable for the above two features
