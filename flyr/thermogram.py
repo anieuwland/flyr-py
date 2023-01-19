@@ -242,12 +242,15 @@ class FlyrThermogram:
 
         # Render
         normalized = normalizer[mode](min_v, max_v, self.kelvin)
-        if palette == "grayscale":
+        if palette in ["grayscale", "grayscale-inverted"]:
             # Strategy for grayscale is very different from when using a map
             rendered = (normalized * 255).astype(np.uint8)
             outshape = rendered.shape + (3,)
             repeated = np.broadcast_to(rendered[..., None], outshape)
-            return np.clip(repeated, 0, 255)  # return grayscale
+            repeated = np.clip(repeated, 0, 255)
+            if palette == "grayscale-inverted":
+               repeated = np.invert(repeated)
+            return repeated # return grayscale
         elif palette == "embedded" and self.palette is not None:
             palette = self.palette.rgbs
         return palettes.map_colors(normalized, palette)  # return with color map
