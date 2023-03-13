@@ -3,6 +3,10 @@ Flyr ChangeLog
 
 ## Upcoming
 
+## 3.3.0 - 2023-03-13
+- Added ability to access some EXIF metadata via `thermogram.camera_metadata`
+  (GPS, date, camera).
+
 ## 3.2.0 - 2023-01-19
 - Added ability to mask renders or mask picture-in-pictures, thermally
   highlighting only the masked region.

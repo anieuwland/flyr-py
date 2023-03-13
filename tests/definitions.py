@@ -20,10 +20,9 @@ passing = np.array(
         "flir_e8_wifi_1.jpg",
         "flir_e8_wifi_2.jpg",
         "flir_e8_wifi_3.jpg",
-        "flir_e8xt_1.jpg",
-        "flir_e8xt_2.jpg",
-        "flir_e8xt_3.jpg",
-        "flir_e30_1.jpg",
+        "flir_e8xt_wifi_1.jpg",
+        "flir_e8xt_wifi_2.jpg",
+        "flir_e8xt_wifi_3.jpg",
         "flir_e40_1.jpg",
         "flir_e50_1.jpg",
         "flir_e50_2.jpg",
@@ -35,6 +34,7 @@ passing = np.array(
         "flir_e50bx_1.jpg",
         "flir_e50bx_2.jpg",
         "flir_e50bx_3.jpg",
+        "flir_e60_4.jpg",
         "flir_e60bx_1.jpg",
         "flir_e60bx_2.jpg",
         "flir_e60bx_3.jpg",
@@ -60,8 +60,8 @@ passing = np.array(
         "flir_thermocam_b400_2.jpg",
         "flir_thermocam_b400_3.jpg",
         "flir_vue_pro_640_1.jpg",
-        "flir_xt2_1.jpg",
-        "flir_xt2_2.jpg",
+        "dji_xt2_1.jpg",
+        "dji_xt2_2.jpg",
     ]
 )
 

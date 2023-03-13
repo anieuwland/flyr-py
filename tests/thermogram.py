@@ -84,8 +84,8 @@ def test_palettes(thermogram: flyr.FlyrThermogram):
     known_failures = [
         "flir_e40_1.jpg",
         "flir_sc660_2.jpg",
-        "flir_xt2_1.jpg",
-        "flir_xt2_2.jpg",
+        "dji_xt2_1.jpg",
+        "dji_xt2_2.jpg",
         "flir_vue_pro_640_1.jpg",
     ]
     if thermogram.identifier in known_failures:

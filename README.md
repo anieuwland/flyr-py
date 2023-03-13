@@ -1,12 +1,12 @@
 # Flyr
 ![A picture of a FLIR thermogram, the embedded optical data and a Flyr render concatenated into one](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_intro.jpg)
 
-Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on external tools.
+Flyr is a library for extracting thermal data from FLIR images written fully in Python.
 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 
 * Faster decoding because no new process needs to be started and in-memory data does not need to be communicated to this other process
-* More accurate, because Flyr uses all of the metadata to translate the raw values into Kelvin, while other projects have a certain set hardcoded. The differences are often about 0.1°C, but can be as high as 0.6°C.
+* More accurate, because Flyr uses all of the camera metadata to translate the raw values into Kelvin, while other projects have a certain set hardcoded. The differences are often about 0.1°C, but can be as high as 0.6°C.
 * Easier and robust installation and deployment, because Flyr is completely installable from PyPI.
 * Arguably simpler use: no need to create a superfluous extraction object; simply call `thermogram = flyr.unpack(flir_file_path)` and done
 * Extra features (see feature section) such as different units, built-in rendering and adjustable thermal data.
@@ -21,8 +21,9 @@ pip install flyr
 
 ## Latest additional features
 
-These features appeared in 3.2.0 and 3.1.0. Also see the CHANGELOG.md for feature history.
+These features appeared in 3.1.0 through 3.3.0. Also see the CHANGELOG.md for feature history.
 
+- Added ability to access some EXIF metadata via `thermogram.camera_metadata` (GPS, date, camera)
 - Added ability to mask renders or mask picture-in-pictures, thermally highlighting only the masked region
 - Added ability to render grayscale-inverted
 - Added ability to render picture-in-pictures
@@ -175,8 +176,6 @@ for e in emissivities:
     render.save(f"render-{e}.png")
 ```
 
-
-
 ### Read from file, from file handle or binary stream
 Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data. Alternatively, first open the file in binary mode for reading and and pass the the file handle to `flyr.unpack`.
 
@@ -193,6 +192,34 @@ thermogram = flyr.unpack(flir_path)  # From file path
 with open(flir_path, "rb") as flir_handle:  # In binary mode!
     thermogram = flyr.unpack(flir_handle)
 ```
+
+## Access EXIF data
+Some common EXIF metadata has been made easily accessible via `thermogram.camera_metadata`:
+
+```python
+import flyr
+
+# From file path
+flir_path = "thermograms/flir_e75_1.jpg"
+thermogram = flyr.unpack(flir_path)
+cm = thermogram.camera_metadata
+print(cm.data)  # Raw EXIF data (dict)
+print(cm.gps_data)  # Raw GPS data (dict)
+print(cm.date_time)  # Parsed datetime object of when picture was taken (datetime)
+print(cm.gps_altitude)  # (float)
+print(cm.gps_image_direction)  # (float)
+print(cm.gps_latitude)  # (float)
+print(cm.gps_longitude)  # (float)
+print(cm.gps_map_datum)  # (str)
+print(cm.make)  # (str)
+print(cm.model)  # (str)
+print(cm.software)  # (str)
+print(cm.x_resolution)  # (float)
+print(cm.y_resolution)  # (float)
+```
+
+The `data` and `gps_data` properties may also contain values not accessible via the handy properties mentioned above. The return values are always either the value itself or `None`, in case this EXIF data is not embedded in the file.
+
 
 ## Supported cameras
 Currently this library has been tested to work with:
