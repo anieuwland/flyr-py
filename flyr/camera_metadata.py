@@ -106,7 +106,7 @@ class CameraMetadata:
 
         mult = -1 if ref != "N" else 1
         val = _convert_to_degrees(val) * mult
-        return round(val, 4)
+        return val
 
     @property
     def gps_longitude(self) -> Optional[float]:
@@ -117,7 +117,7 @@ class CameraMetadata:
 
         mult = -1 if ref != "E" else 1
         val = _convert_to_degrees(val) * mult
-        return round(val, 4)
+        return val
 
     @property
     def gps_altitude(self) -> Optional[float]:
