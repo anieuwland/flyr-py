@@ -225,7 +225,7 @@ class FlyrThermogram:
         assert min_v is None or max_v is None or min_v < max_v
         assert not ((min_v is None or max_v is None) and unit == "percentiles")
         assert unit in ["kelvin", "celsius", "fahrenheit", "percentiles"]
-        assert palette in ["grayscale", "embedded"] or palette in palettes.palettes
+        assert palette in ["grayscale", "grayscale-inverted", "embedded"] or palette in palettes.palettes
         if palette == "embedded" and self.palette is None:
             warnings.warn("No embedded palette detected, using grayscale instead")
             palette = "grayscale"  # Fallback in case no palette detected
