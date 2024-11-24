@@ -83,30 +83,42 @@ pipelines:
       - parallel: *parallel_ci
       - step:
           name: Building package
-          image: python:3.9
+          image: python:3.13
           script:
             - echo $BITBUCKET_TAG
             - echo $BITBUCKET_TAG > VERSION.txt
             - cat VERSION.txt
+            - pip install setuptools
             - python3 -c "import version; print(version.get())"
             - python3 setup.py sdist
-            - cd dist
-            - pip install flyr-*.*.*.tar.gz
+            - pip install dist/flyr-${BITBUCKET_TAG//v}.tar.gz
           artifacts:
             - dist/**
       - parallel:
         - step:
-            name: Deploying to PyPI
-            image: python:3.9
+            name: Releasing to PyPI
+            image: python:3.13
             clone:
               enabled: false
             script:
+              - echo "Releasing flyr-${BITBUCKET_TAG//v}"
               - pip install twine
-              - twine upload dist/flyr-*.*.*.tar.gz --user $FLYR_CI_PYPI_UN --password $FLYR_CI_PYPI_PW --non-interactive --disable-progress-bar
+              - |
+                twine upload dist/flyr-${BITBUCKET_TAG//v}.tar.gz \
+                  --user $FLYR_CI_PYPI_UN \
+                  --password $FLYR_CI_PYPI_PW \
+                  --non-interactive \
+                  --disable-progress-bar
         - step:
-            name: Deploying to Bitbucket
+            name: Releasing to Bitbucket
             clone:
               enabled: false
             script:
-              - ls dist/flyr-*.*.*.tar.gz
-              - for FLYR_ARTEFACT in `ls dist/flyr-*.*.*.tar.gz`; do curl -X POST --user "$FLYR_CI_BB_UN:$FLYR_CI_BB_PW" "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_OWNER/$BITBUCKET_REPO_SLUG/downloads" --form files=@"$FLYR_ARTEFACT"; done
+              - echo "Releasing flyr-${BITBUCKET_TAG//v}"
+              - ls dist/
+              - ls dist/flyr-${BITBUCKET_TAG//v}.tar.gz
+              - |
+                curl -v -s -u "$FLYR_CI_BB_UN:" -X POST \
+                  --header "Authorization: Bearer $FLYR_CI_BB_PW" \
+                  --form files=@"dist/flyr-${BITBUCKET_TAG//v}.tar.gz" \
+                  --url "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_OWNER/$BITBUCKET_REPO_SLUG/downloads"
