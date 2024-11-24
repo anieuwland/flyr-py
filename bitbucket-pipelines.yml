@@ -40,13 +40,22 @@ definitions:
             name: Integration (Python 3.9)
             image: python:3.9
             script: *ci
-        # Disabled because it fails due to reasons not related to Flyr
-        # - step:
-        #     # During the last check, the Python 3.10 test pipeline failed, due to
-        #     # an issue in pytest (assumedly).
-        #     name: Integration (Python 3.10)
-        #     image: python:3.10
-        #     script: *ci
+        - step:
+            name: Integration (Python 3.10)
+            image: python:3.10
+            script: *ci
+        - step:
+            name: Integration (Python 3.11)
+            image: python:3.11
+            script: *ci
+        - step:
+            name: Integration (Python 3.12)
+            image: python:3.12
+            script: *ci
+        - step:
+            name: Integration (Python 3.13)
+            image: python:3.13
+            script: *ci
 
 pipelines:
   master:
