@@ -14,16 +14,29 @@ definitions:
     - step:
         script: &staticanalysis
           - python --version
-          # Intalling flyr and checking its code/formatting
-          - pip install mypy==0.971 black==19.3b0
+          - pip install 'mypy>0.970,<1.14.0' black==22.8.0
           - pip install .
           - mypy flyr
           - find flyr -type f | grep \\.py$ | xargs black --check
+    - step:
+        script: &precommit
+          - python --version
+          - pip install pre-commit==4.0.1
+          - pre-commit install
+          - pre-commit run --all-files
     - parallel: &parallel_ci
         - step:
             name: Static analysis (Python 3.6)
             image: python:3.6
             script: *staticanalysis
+        - step:
+            name: Static analysis (Python 3.13)
+            image: python:3.13
+            script: *staticanalysis
+        - step:
+            name: Pre-commit (Python 3.12)
+            image: python:3.12
+            script: *precommit
         - step:
             name: Integration (Python 3.6)
             image: python:3.6

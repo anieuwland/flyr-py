@@ -48,18 +48,18 @@ def map_colors(
     thermal: Array[float, ..., ...],
     palette: Union[str, List[Tuple[int, int, int]]] = "jet",
 ) -> Array[np.uint8, ..., ..., 3]:
-    """ Colors a normalized image array.
+    """Colors a normalized image array.
 
-        Parameters
-        ----------
-        thermal: Array[float, ..., ...]
-            A normalized array, that is all values are between 0 and 1.
+    Parameters
+    ----------
+    thermal: Array[float, ..., ...]
+        A normalized array, that is all values are between 0 and 1.
 
-        Returns
-        -------
-        Array[np.uint8, ..., ..., 3]
-            A 3D array with channels as its last dimension, containing integers
-            between 0 and 255.
+    Returns
+    -------
+    Array[np.uint8, ..., ..., 3]
+        A 3D array with channels as its last dimension, containing integers
+        between 0 and 255.
     """
     if isinstance(palette, list):
         colors = palette

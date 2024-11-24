@@ -5,9 +5,9 @@ import numpy as np
 from PIL import Image
 
 
-def apply_mask_pil(image: Image, mask: Array[bool, ..., ...]):
-    image = np.asarray(image)
-    masked_image = apply_mask(image, mask).filled(0)
+def apply_mask_pil(image: Image.Image, mask: Array[bool, ..., ...]):
+    array_image = np.asarray(image)
+    masked_image = apply_mask(array_image, mask).filled(0)
     return Image.fromarray(masked_image)
 
 

@@ -54,19 +54,19 @@ chunk_metadata_length = (
 
 
 def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
-    """ Unpacks the FLIR image, meaning that it will return the thermal data
-        embedded in the image.
+    """Unpacks the FLIR image, meaning that it will return the thermal data
+    embedded in the image.
 
-        Parameters
-        ----------
-        path_or_stream : Union[str, BinaryIO]
-            Either a path (string) to a FLIR file, or a byte stream such as
-            BytesIO or file opened as `open(file_path, "rb")`.
+    Parameters
+    ----------
+    path_or_stream : Union[str, BinaryIO]
+        Either a path (string) to a FLIR file, or a byte stream such as
+        BytesIO or file opened as `open(file_path, "rb")`.
 
-        Returns
-        -------
-        FlyrThermogram
-            When successful, a FlyrThermogram object containing thermogram data.
+    Returns
+    -------
+    FlyrThermogram
+        When successful, a FlyrThermogram object containing thermogram data.
     """
     if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
         with open(path_or_stream, "rb") as flirh:
@@ -86,28 +86,28 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
 
 
 def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
-    """ Extracts the FLIR APP1 bytes.
+    """Extracts the FLIR APP1 bytes.
 
-        Parameters
-        ---------
-        stream : BinaryIO
-            A full bytes stream of a JPEG file, expected to be a FLIR file.
+    Parameters
+    ---------
+    stream : BinaryIO
+        A full bytes stream of a JPEG file, expected to be a FLIR file.
 
-        Raises
-        ------
-        ValueError
-            When the file is invalid in one the next ways, a
-            ValueError is thrown.
+    Raises
+    ------
+    ValueError
+        When the file is invalid in one the next ways, a
+        ValueError is thrown.
 
-            * File is not a JPEG
-            * A FLIR chunk number occurs more than once
-            * The total chunks count is inconsistent over multiple chunks
-            * No APP1 segments are successfully parsed
+        * File is not a JPEG
+        * A FLIR chunk number occurs more than once
+        * The total chunks count is inconsistent over multiple chunks
+        * No APP1 segments are successfully parsed
 
-        Returns
-        -------
-        BinaryIO
-            A bytes stream of the APP1 FLIR segments
+    Returns
+    -------
+    BinaryIO
+        A bytes stream of the APP1 FLIR segments
     """
     # Check JPEG-ness
     magic_bytes = stream.read(2)

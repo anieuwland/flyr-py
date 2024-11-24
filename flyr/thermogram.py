@@ -1,6 +1,7 @@
 """ The main public API to the data in a FLIR thermogram and the result of
      `flyr.unpack()`.
 """
+
 import os
 import warnings
 import numpy as np
@@ -19,19 +20,19 @@ import flyr.camera_metadata as cm
 
 
 class FlyrThermogram:
-    """ A FlyrThermogram is a class providing read-only access to the data in a typical
-        FLIR thermogram.
+    """A FlyrThermogram is a class providing read-only access to the data in a typical
+    FLIR thermogram.
 
-        Specifically interesting are:
+    Specifically interesting are:
 
-        * `kelvin` (property): Getting the temperature in degrees kelvin
-        * `celsius` (property): Getting the temperature in degrees celsius
-        * `metadata` (property): Getting the FLIR camera metadata, some of which
-            influences how `kelvin`/`celsius` are calculated.
-        * `adjust_metadata()` (method): Updates the above-mentioned metadata and can thus
-            be used to change how the temperature is calculated.
-        * `render()` (method): Returns the temperature as an RGB array. Use the
-            `render_pil` variant to get one
+    * `kelvin` (property): Getting the temperature in degrees kelvin
+    * `celsius` (property): Getting the temperature in degrees celsius
+    * `metadata` (property): Getting the FLIR camera metadata, some of which
+        influences how `kelvin`/`celsius` are calculated.
+    * `adjust_metadata()` (method): Updates the above-mentioned metadata and can thus
+        be used to change how the temperature is calculated.
+    * `render()` (method): Returns the temperature as an RGB array. Use the
+        `render_pil` variant to get one
     """
 
     # Required members variables required to be set
@@ -55,42 +56,42 @@ class FlyrThermogram:
         metadata_adjustments: Dict[str, Union[float, int]] = {},
         metadata_camera: Optional[cm.CameraMetadata] = None,
     ):
-        """ Initialize a new instance of this class. The raw thermal data and
-            the accompanying metadata to correctly interpret this data are
-            required.
+        """Initialize a new instance of this class. The raw thermal data and
+        the accompanying metadata to correctly interpret this data are
+        required.
 
-            Parameters
-            ----------
-            thermal: Array[np.int64, ..., ...]
-                A 2D numpy array of 64 bit integers. This is the raw thermal
-                data as it is stored in the FLIR file. Order is [H, W].
-            metadata: Dict[str, Union[float, int]]
-                A dictionary with physical parameters to interpret the raw
-                thermal data, as it was included in the original FLIR file.
-            optical: Array[np.uint8, ..., ..., 3]
-                A 3D numpy array of 8 bit integers, in the order of [H, W, C].
-                This should be a 'normal' photo (RGB) of the same scene as
-                thermogram.
-            palette: Optional[pinfo.Palette]
-                The palette embedded in the file, which can be used to render
-                with by default. Is `None` by default in which case a grayscale
-                palette is used.
-            picture_in_picture: Optional[pip.PictureInPicture]
-                The picture-in-picture settings useful for stacking optical and
-                thermal data.
-            path: Optional[str]
-                The path to the original file. Is only used to determine this
-                this object's identifier and can safely be left `None`
-                (default).
-            metadata_adjustments: Dict[str, Union[float, int]]
-                A dictionary with adjustments to the above dictionary. This
-                separation allows both using the original settings and
-                calculating temperatures with different physical parameters.
-            metadata_camera: Optional[cm.CameraMetadata]
+        Parameters
+        ----------
+        thermal: Array[np.int64, ..., ...]
+            A 2D numpy array of 64 bit integers. This is the raw thermal
+            data as it is stored in the FLIR file. Order is [H, W].
+        metadata: Dict[str, Union[float, int]]
+            A dictionary with physical parameters to interpret the raw
+            thermal data, as it was included in the original FLIR file.
+        optical: Array[np.uint8, ..., ..., 3]
+            A 3D numpy array of 8 bit integers, in the order of [H, W, C].
+            This should be a 'normal' photo (RGB) of the same scene as
+            thermogram.
+        palette: Optional[pinfo.Palette]
+            The palette embedded in the file, which can be used to render
+            with by default. Is `None` by default in which case a grayscale
+            palette is used.
+        picture_in_picture: Optional[pip.PictureInPicture]
+            The picture-in-picture settings useful for stacking optical and
+            thermal data.
+        path: Optional[str]
+            The path to the original file. Is only used to determine this
+            this object's identifier and can safely be left `None`
+            (default).
+        metadata_adjustments: Dict[str, Union[float, int]]
+            A dictionary with adjustments to the above dictionary. This
+            separation allows both using the original settings and
+            calculating temperatures with different physical parameters.
+        metadata_camera: Optional[cm.CameraMetadata]
 
-            Returns
-            -------
-            FlyrThermogram
+        Returns
+        -------
+        FlyrThermogram
         """
         self.__thermal = thermal  # Raw thermal data
         self.__optical = optical  # Optical (RGB) photo in the thermogram
@@ -103,63 +104,64 @@ class FlyrThermogram:
 
     @property
     def kelvin(self) -> Array[np.float64, ..., ...]:
-        """ A property method that returns the thermogram's temperature in
-            kelvin (K).
+        """A property method that returns the thermogram's temperature in
+        kelvin (K).
 
-            Returns
-            -------
-            Array[np.float64, ..., ...]
-                A 2D array of numpy float values in kelvin. Order is [H, W].
+        Returns
+        -------
+        Array[np.float64, ..., ...]
+            A 2D array of numpy float values in kelvin. Order is [H, W].
         """
         return self.__raw_to_kelvin_with_metadata(self.__thermal)
 
     @property
     def celsius(self) -> Array[np.float64, ..., ...]:
-        """ A property method that returns the thermogram's temperature in
-            degrees celsius (°C).
+        """A property method that returns the thermogram's temperature in
+        degrees celsius (°C).
 
-            Returns
-            -------
-            Array[np.float64, ..., ...]
-                A 2D array of numpy float values in celsius. Order is [H, W].
+        Returns
+        -------
+        Array[np.float64, ..., ...]
+            A 2D array of numpy float values in celsius. Order is [H, W].
         """
         return self.kelvin - 273.15
 
     @property
     def fahrenheit(self) -> Array[np.float64, ..., ...]:
-        """ A property method that returns the thermogram's temperature in
-            degrees fahrenheit (°F).
+        """A property method that returns the thermogram's temperature in
+        degrees fahrenheit (°F).
 
-            Returns
-            -------
-            Array[np.float64, ..., ...]
-                A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        Returns
+        -------
+        Array[np.float64, ..., ...]
+            A 2D array of numpy float values in fahrenheit. Order is [H, W].
         """
         return self.celsius * 1.8 + 32.00
 
     @property
     def optical(self) -> Optional[Array[np.uint8, ..., ..., 3]]:
-        """ Returns the thermogram's embedded photo.
+        """Returns the thermogram's embedded photo.
 
-            Returns
-            -------
-            Array[np.uint8, ..., ..., 3]
-                A 3D array of 8 bit integers containing the RGB photo
-                embedded within the FLIR thermogram.  Order is [H, W, C].
+        Returns
+        -------
+        Array[np.uint8, ..., ..., 3]
+            A 3D array of 8 bit integers containing the RGB photo
+            embedded within the FLIR thermogram.  Order is [H, W, C].
         """
         return None if self.__optical is None else self.__optical.copy()
 
     @property
-    def optical_pil(self) -> Image.Image:
-        """ Returns the thermogram's embedded photo as a Pillow `Image`.
+    def optical_pil(self) -> Optional[Image.Image]:
+        """Returns the thermogram's embedded photo as a Pillow `Image`.
 
-            Returns
-            -------
-            `PIL.Image`
-                A Pillow Image object of the RGB photo embedded within the FLIR
-                thermogram.
+        Returns
+        -------
+        `PIL.Image`
+            A Pillow Image object of the RGB photo embedded within the FLIR
+            thermogram.
         """
-        return None if self.__optical is None else Image.fromarray(self.optical)
+        optical = self.optical
+        return None if optical is None else Image.fromarray(optical)
 
     @property
     def metadata(self) -> Dict[str, Union[float, int]]:
@@ -178,43 +180,43 @@ class FlyrThermogram:
         unit: str = "kelvin",
         palette: Union[str, List[Tuple[int, int, int]]] = "embedded",
     ) -> Array[np.uint8, ..., ..., 3]:
-        """ Renders the thermogram to RGB with the given settings.
+        """Renders the thermogram to RGB with the given settings.
 
-            First the thermogram is normalized using the given interval and
-            mode. Then the palette is used to translate the values to colors.
+        First the thermogram is normalized using the given interval and
+        mode. Then the palette is used to translate the values to colors.
 
-            Parameters
-            ----------
-            min_v: float or `None`. Is `None` by default.
-                When set to `None`, the lower bound the FLIR camera used to render the
-                original file with is used.
-                    All values below this value will be clipped to this value,
-                although the exact behaviour depends on the `unit`.
-                    When unit is celsius, kelvin or fahrenheit, the `min_v` and `max_v`
-                values function directly as the thresholds to which the thermogram is
-                clipped.
-                    When `unit='percentiles'`, then `min_v` and `max_v` are interpreted
-                as percentiles. First the values for those percentiles are retrieved
-                which are then used to clip the thermogram as described when
-                `unit='kelvin'`.
-            max_v: float or `None`. Is `None` by default.
-                See the `min_v` for details on how it is interpreted.
-            unit: str
-                The unit of the `min_v` and `max_v` parameters, which can be celsius,
-                fahrenheit or kelvin. Default is 'kelvin'. Only used when `mode` (see
-                below) is 'minmax', thus ignored in the case of 'percentiles'.
-            palette: str. Is `"embedded"` by default.
-                The name of the color palette to use. See the `palettes` module to see
-                which are supported in addition to "embedded".
-                    Alternatively, a list of 3-tuples can be passed in. Each
-                3-tuple has 3 integers corresponding to the RGB components.
+        Parameters
+        ----------
+        min_v: float or `None`. Is `None` by default.
+            When set to `None`, the lower bound the FLIR camera used to render the
+            original file with is used.
+                All values below this value will be clipped to this value,
+            although the exact behaviour depends on the `unit`.
+                When unit is celsius, kelvin or fahrenheit, the `min_v` and `max_v`
+            values function directly as the thresholds to which the thermogram is
+            clipped.
+                When `unit='percentiles'`, then `min_v` and `max_v` are interpreted
+            as percentiles. First the values for those percentiles are retrieved
+            which are then used to clip the thermogram as described when
+            `unit='kelvin'`.
+        max_v: float or `None`. Is `None` by default.
+            See the `min_v` for details on how it is interpreted.
+        unit: str
+            The unit of the `min_v` and `max_v` parameters, which can be celsius,
+            fahrenheit or kelvin. Default is 'kelvin'. Only used when `mode` (see
+            below) is 'minmax', thus ignored in the case of 'percentiles'.
+        palette: str. Is `"embedded"` by default.
+            The name of the color palette to use. See the `palettes` module to see
+            which are supported in addition to "embedded".
+                Alternatively, a list of 3-tuples can be passed in. Each
+            3-tuple has 3 integers corresponding to the RGB components.
 
-            Returns
-            -------
-            Array[np.uint8, ..., ..., ...]
-                A three dimensional array of integers between 0 and 255,
-                representing an RGB render of the thermogram. Order is
-                [H, W, C].
+        Returns
+        -------
+        Array[np.uint8, ..., ..., ...]
+            A three dimensional array of integers between 0 and 255,
+            representing an RGB render of the thermogram. Order is
+            [H, W, C].
         """
         normalizer = {  # Functions defined below
             "minmax": norm.by_minmax,
@@ -269,28 +271,28 @@ class FlyrThermogram:
         mask: Optional[Array[bool, ..., ...]] = None,
         **kwargs,
     ) -> Image.Image:
-        """ Renders the thermogram, but returns a pillow Image object.
+        """Renders the thermogram, but returns a pillow Image object.
 
-            See `render()` for documentation on the parameters and other details.
-            The parameters listed below are exclusive for `render_pil()`.
+        See `render()` for documentation on the parameters and other details.
+        The parameters listed below are exclusive for `render_pil()`.
 
-            Parameters
-            ----------
-            edge_emphasis: float
-                Default is `0.0`. The strength with which to enhance the render's
-                edges, using the optical image as a base. The value must be between
-                `0.0` and `1.0`, where the first means no emphasis. No edge emphasis
-                happens in case there is no optical image present.
-            mask: Optional[Array[bool, ..., ...]]
-                Default is `None`. The region where the choosen palette will be applied
-                and the edge emphasis enhancer. The mask must be a boolean type where
-                True refers to the region of interest. Its shape must be the same as
-                the thermal data's.
+        Parameters
+        ----------
+        edge_emphasis: float
+            Default is `0.0`. The strength with which to enhance the render's
+            edges, using the optical image as a base. The value must be between
+            `0.0` and `1.0`, where the first means no emphasis. No edge emphasis
+            happens in case there is no optical image present.
+        mask: Optional[Array[bool, ..., ...]]
+            Default is `None`. The region where the choosen palette will be applied
+            and the edge emphasis enhancer. The mask must be a boolean type where
+            True refers to the region of interest. Its shape must be the same as
+            the thermal data's.
 
-            Returns
-            -------
-            PIL.Image
-                A pillow Image of the rendered thermogram.
+        Returns
+        -------
+        PIL.Image
+            A pillow Image of the rendered thermogram.
         """
         assert mask is None or (
             isinstance(mask, np.ndarray)
@@ -350,18 +352,20 @@ class FlyrThermogram:
         mask: Optional[Array[bool, ..., ...]] = None,
         mask_mode: str = "classical",
     ) -> Image.Image:
-        if self.__optical is None or self.pip_info is None:
+        optical_pil = self.optical_pil
+        pip_info = self.pip_info
+        if optical_pil is None or pip_info is None:
             raise ValueError("Impossible operation due missing information")
 
         assert mask_mode in ["classical", "alternative"]
 
-        ratio = self.pip_info.real_to_ir
-        offset_x = self.pip_info.offset_x
-        offset_y = self.pip_info.offset_y
+        ratio = pip_info.real_to_ir
+        offset_x = pip_info.offset_x
+        offset_y = pip_info.offset_y
         render_opacity = min(max(render_opacity, 0.0), 1.0)
 
         # Get the optical and render
-        optical_pil = self.optical_pil.convert("RGBA")
+        optical_pil = optical_pil.convert("RGBA")
         render_pil: Image.Image
         if render is None:
             # Render thermogram if none given, with mask if alternative mask mode
@@ -381,7 +385,7 @@ class FlyrThermogram:
         # Resize the images according the picture-in-picture metadata
         ratio = optical_pil.size[0] / render_pil.size[0] / ratio
         if render_crop:
-            render_pil = render_pil.crop(self.pip_info.crop_box)
+            render_pil = render_pil.crop(pip_info.crop_box)
 
         dst = (round(render_pil.size[0] * ratio), round(render_pil.size[1] * ratio))
         render_pil = render_pil.resize(dst)
@@ -395,7 +399,9 @@ class FlyrThermogram:
         optical_pil.paste(render_pil, (origin_x, origin_y), render_pil)
         return optical_pil.convert("RGB")
 
-    def embossment_masks(self, opacity: float = 0.275) -> Tuple[np.array, np.array]:
+    def embossment_masks(
+        self, opacity: float = 0.275
+    ) -> Tuple[Array[np.uint8, ..., ...], Array[np.uint8, ..., ...]]:
         opacity = min(max(opacity, 0.0), 1.0)
         if self.__optical is None:
             raise ValueError("Impossible operation due to missing optical image")
@@ -421,7 +427,7 @@ class FlyrThermogram:
         dz = np.sin(ele)
 
         # Find the unit normal vectors for the image
-        leng = np.sqrt(grad_x ** 2 + grad_y ** 2 + 1.0)
+        leng = np.sqrt(grad_x**2 + grad_y**2 + 1.0)
         uni_x = grad_x / leng
         uni_y = grad_y / leng
         uni_z = 1.0 / leng
@@ -444,52 +450,52 @@ class FlyrThermogram:
     def adjust_metadata(
         self, in_place=False, **kwargs: Union[float, int]
     ) -> "FlyrThermogram":
-        """ Updates the physical metadata used to calculate the kelvin /
-            celsius values based on the raw thermal data.
+        """Updates the physical metadata used to calculate the kelvin /
+        celsius values based on the raw thermal data.
 
-            This can be used to calculate kelvin/celsius values with different
-            settings than the ones embedded in the thermogram itself during
-            capture.
+        This can be used to calculate kelvin/celsius values with different
+        settings than the ones embedded in the thermogram itself during
+        capture.
 
-            This method does not check the given parameters. Wrong parameters
-            names or values will be accepted without exceptions being raised.
-            These exceptions will only occur when `kelvin` or `celsius` is
-            accessed.
+        This method does not check the given parameters. Wrong parameters
+        names or values will be accepted without exceptions being raised.
+        These exceptions will only occur when `kelvin` or `celsius` is
+        accessed.
 
-            Important: This does *not* adjust the metadata in the file itself;
-            only the in-memory metadata used to calculate the temperatures
-            returned by `kelvin` and `celsius` is updated. In other words, this
-            method can *not* be used to modify or create a FLIR thermogram file
-            with different camera settings.
+        Important: This does *not* adjust the metadata in the file itself;
+        only the in-memory metadata used to calculate the temperatures
+        returned by `kelvin` and `celsius` is updated. In other words, this
+        method can *not* be used to modify or create a FLIR thermogram file
+        with different camera settings.
 
-            # Parameters
-            in_place: boolean
-                When False, a new `FlyrThermogram` object is returned after calling this
-                method. When True, this object instance is modified in place and the
-                object itself is returned.
-            emissivity: float
-            object_distance: float
-            atmospheric_temperature: float
-            ir_window_temperature: float
-            ir_window_transmission: float
-            reflected_apparent_temperature: float
-            relative_humidity: float
-            planck_r1: float
-            planck_r2: float
-            planck_b: float
-            planck_f: int
-            planck_o: int
-            atmospheric_trans_alpha1: float
-            atmospheric_trans_alpha2: float
-            atmospheric_trans_beta1: float
-            atmospheric_trans_beta2: float
-            atmospheric_trans_x: float
+        # Parameters
+        in_place: boolean
+            When False, a new `FlyrThermogram` object is returned after calling this
+            method. When True, this object instance is modified in place and the
+            object itself is returned.
+        emissivity: float
+        object_distance: float
+        atmospheric_temperature: float
+        ir_window_temperature: float
+        ir_window_transmission: float
+        reflected_apparent_temperature: float
+        relative_humidity: float
+        planck_r1: float
+        planck_r2: float
+        planck_b: float
+        planck_f: int
+        planck_o: int
+        atmospheric_trans_alpha1: float
+        atmospheric_trans_alpha2: float
+        atmospheric_trans_beta1: float
+        atmospheric_trans_beta2: float
+        atmospheric_trans_x: float
 
-            # Return
-            FlyrThermogram
-                When `in_place` is False, a new FlyrThermogram object with the updates
-                settings. When `in_place` is True, the FlyrThermogram object on which this
-                method is called.
+        # Return
+        FlyrThermogram
+            When `in_place` is False, a new FlyrThermogram object with the updates
+            settings. When `in_place` is True, the FlyrThermogram object on which this
+            method is called.
         """
         msg = f"Parameter in_place incorrectly not of type bool but {type(in_place)}. Be sure to pass it first."
         assert isinstance(in_place, bool), msg
@@ -574,41 +580,41 @@ class FlyrThermogram:
         atmospheric_trans_beta2,
         atmospheric_trans_x,
     ) -> Array[np.float64, ..., ...]:
-        """ Use the details camera info metadata to translate the raw
-            temperatures to °Kelvin.
+        """Use the details camera info metadata to translate the raw
+        temperatures to °Kelvin.
 
-            Parameters
-            ----------
-            thermal: Array[float, ..., ...]
-                The thermal data to convert from raw values to kelvin
-            emissivity : float
-            object_distance : float
-                Unit is meters
-            atmospheric_temperature : float
-                Unit is Kelvin
-            ir_window_temperature : float
-                Unit is Kelvin
-            ir_window_transmission : float
-                Unit is Kelvin
-            reflected_apparent_temperature : float
-                Unit is Kelvin
-            relative_humidity : float
-                Value in 0 and 1
-            planck_r1 : float
-            planck_r2 : float
-            planck_b : float
-            planck_f : float
-            planck_o : int
-            atmospheric_trans_alpha1 : float
-            atmospheric_trans_alpha2 : float
-            atmospheric_trans_beta1 : float
-            atmospheric_trans_beta2 : float
-            atmospheric_trans_x : float
+        Parameters
+        ----------
+        thermal: Array[float, ..., ...]
+            The thermal data to convert from raw values to kelvin
+        emissivity : float
+        object_distance : float
+            Unit is meters
+        atmospheric_temperature : float
+            Unit is Kelvin
+        ir_window_temperature : float
+            Unit is Kelvin
+        ir_window_transmission : float
+            Unit is Kelvin
+        reflected_apparent_temperature : float
+            Unit is Kelvin
+        relative_humidity : float
+            Value in 0 and 1
+        planck_r1 : float
+        planck_r2 : float
+        planck_b : float
+        planck_f : float
+        planck_o : int
+        atmospheric_trans_alpha1 : float
+        atmospheric_trans_alpha2 : float
+        atmospheric_trans_beta1 : float
+        atmospheric_trans_beta2 : float
+        atmospheric_trans_x : float
 
-            Returns
-            -------
-            Array[np.float64, ..., ...]
-                An array of float64 values in kelvin.
+        Returns
+        -------
+        Array[np.float64, ..., ...]
+            An array of float64 values in kelvin.
         """
         # Transmission through window (calibrated)
         emiss_wind = 1 - ir_window_transmission

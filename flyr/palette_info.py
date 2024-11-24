@@ -62,5 +62,5 @@ class Palette:
             img[:, i * 2 : (i + 1) * 2, 2] = b
         return img
 
-    def render_pil(self) -> Image:
+    def render_pil(self) -> Image.Image:
         return Image.fromarray(self.render())
