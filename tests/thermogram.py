@@ -269,6 +269,11 @@ def test_updating_metadata_not_in_place(t: flyr.FlyrThermogram):
     assert (new_temp2 != old_temp).all()
 
 
+@pytest.mark.parametrize("t", defs.passing_unpacked, ids=defs.passing)
+def test_measurement_info_presence(t: flyr.FlyrThermogram):
+    assert isinstance(t.measurements, list)
+
+
 def test_new_thermogram_creation_metadata():
     updates = {}
     thermal = np.random.rand(240, 320)

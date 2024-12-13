@@ -34,6 +34,8 @@ These features appeared in 3.1.0 through 3.3.0. Also see the CHANGELOG.md for fe
 
 These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
 
+* Exposed embedded measurements, such as spot, ellipsis and area, via `FlyrThermogram.measurements`; other are expected to work too, but untested
+
 ## Usage and features
 ### Different units
 Thermal data is available in kelvin, celsius and fahrenheit.
@@ -150,6 +152,29 @@ thermogram = flyr.unpack('flir_one_pro_1.jpg')
 mask = thermogram.kelvin > thermogram.kelvin.mean()
 thermogram.picture_in_picture_pil(mask=mask, mask_mode="classical").save("pip_classical.png")
 thermogram.picture_in_picture_pil(mask=mask, mask_mode="alternative").save("pip_alternative.png")
+```
+
+### Access embedded measurements
+
+Measurements embedded in the thermogram can be accessed via the `measurements` member.
+
+```python
+import flyr
+
+thermogram1 = flyr.unpack("flir_e50_3.jpg")
+thermogram2 = flyr.unpack("flir_e50_3.jpg")
+thermogram3 = flyr.unpack("flir_e50_3.jpg")
+for m in thermogram.measurements:
+    print(f"{m.tool} at {m.params} called {m.label}")
+
+# Tool.SPOT at [115, 83] called Sp1
+# Tool.SPOT at [104, 42] called Sp2
+# Tool.SPOT at [113, 11] called Sp3
+# Tool.SPOT at [102, 99] called Sp4
+# Tool.SPOT at [88, 121] called Sp5
+# Tool.SPOT at [116, 125] called Sp6
+# Tool.SPOT at [137, 105] called Sp7
+# Tool.SPOT at [154, 93] called Sp8
 ```
 
 ### Adjustable camera settings

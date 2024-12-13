@@ -14,21 +14,24 @@
 # FIXME stop depending on PIL and nptyping
 
 # Standard library imports
-import os
-import struct
 from io import BytesIO, BufferedIOBase
 from typing import Dict, List, Optional, BinaryIO, Tuple, Union
+import os
+import struct
 
 # Third party imports
-import numpy as np
 from nptyping import Array
 from PIL import Image
+import numpy as np
+
 
 # Self imports
-from .thermogram import FlyrThermogram
+from .camera_metadata import CameraMetadata
+from .measurement_info import Measurement, parse_measurements
 from .palette_info import Palette
 from .picture_in_picture import PictureInPicture
-from .camera_metadata import CameraMetadata
+from .records import RecordIndex
+from .thermogram import FlyrThermogram
 
 
 # Constants
@@ -90,7 +93,7 @@ def extract_flir_app1(stream: BinaryIO) -> BinaryIO:
 
     Parameters
     ---------
-    stream : BinaryIO
+    stream: BinaryIO
         A full bytes stream of a JPEG file, expected to be a FLIR file.
 
     Raises
@@ -204,27 +207,22 @@ def parse_thermal(
     file_stream: BinaryIO,
 ) -> FlyrThermogram:
     # FIXME Support formats other than subtype == PNG
-    RECORD_IDX_RAW_DATA = 1
-    RECORD_IDX_EMBEDDED_IMAGE = 14
-    RECORD_IDX_CAMERA_INFO = 32
-    RECORD_IDX_PALETTE_INFO = 34
-    RECORD_IDX_PICTURE_IN_PICTURE_INFO = 42
 
-    raw_data_md = records[RECORD_IDX_RAW_DATA]
+    raw_data_md = records[RecordIndex.RAW_DATA.value]
     width, height, raw_data = parse_raw_data(thermal_stream, raw_data_md)
 
     embedded_image = None
     try:
-        embedded_image_md = records[RECORD_IDX_EMBEDDED_IMAGE]
+        embedded_image_md = records[RecordIndex.EMBEDDED_IMAGE.value]
         _, _, embedded_image = parse_embedded_image(thermal_stream, embedded_image_md)
     except:
         pass
 
-    camera_info_md = records[RECORD_IDX_CAMERA_INFO]
+    camera_info_md = records[RecordIndex.CAMERA_INFO.value]
     camera_info = parse_camera_info(thermal_stream, camera_info_md)
 
     try:
-        palette_info_md = records[RECORD_IDX_PALETTE_INFO]
+        palette_info_md = records[RecordIndex.PALETTE_INFO.value]
         palette_info: Optional[Palette] = parse_palette_info(
             thermal_stream, palette_info_md
         )
@@ -232,12 +230,20 @@ def parse_thermal(
         palette_info = None
 
     try:
-        pip_info_md = records[RECORD_IDX_PICTURE_IN_PICTURE_INFO]
+        pip_info_md = records[RecordIndex.PICTURE_IN_PICTURE_INFO.value]
         pip_info: Optional[PictureInPicture] = parse_picture_in_picture_info(
             thermal_stream, pip_info_md
         )
     except:
         pip_info = None
+
+    try:
+        measurement_info_md = records[RecordIndex.MEASUREMENT_INFO.value]
+        measurements: List[Measurement] = parse_measurements(
+            thermal_stream, measurement_info_md
+        )
+    except:
+        measurements = []
 
     thermogram = FlyrThermogram(
         raw_data,
@@ -245,6 +251,7 @@ def parse_thermal(
         optical=embedded_image,
         palette=palette_info,
         picture_in_picture=pip_info,
+        measurements=measurements,
         metadata_camera=CameraMetadata(file_stream),
     )
     return thermogram
@@ -359,7 +366,7 @@ def parse_raw_data(
     else:
         # FLIR PNG data is in the wrong byte order
         thermal_img = Image.open(thermal_stream)
-        thermal_np = np.array(thermal_img)
+        thermal_np = np.array(thermal_img)  # type: ignore
         fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00FF) << 8))
         thermal_np = fix_byte_order(thermal_np)
 

@@ -29,46 +29,68 @@ definitions:
             name: Static analysis (Python 3.6)
             image: python:3.6
             script: *staticanalysis
+            caches:
+              - pip
         - step:
             name: Static analysis (Python 3.13)
             image: python:3.13
             script: *staticanalysis
+            caches:
+              - pip
         - step:
             name: Pre-commit (Python 3.12)
             image: python:3.12
             script: *precommit
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.6)
             image: python:3.6
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.7)
             image: python:3.7
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.8)
             image: python:3.8
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.9)
             image: python:3.9
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.10)
             image: python:3.10
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.11)
             image: python:3.11
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.12)
             image: python:3.12
             script: *ci
+            caches:
+              - pip
         - step:
             name: Integration (Python 3.13)
             image: python:3.13
             script: *ci
+            caches:
+              - pip
 
 pipelines:
   master:

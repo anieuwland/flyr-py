@@ -2,6 +2,9 @@ Flyr ChangeLog
 ==============
 
 ## Upcoming
+- Exposed embedded measurements via `FlyrThermogram.measurements`.
+  Specifically spot, ellipsis and area are tested for. Others such as line
+  are expected to work too, but untested, due to lack of examples.
 
 ## 3.3.0 - 2023-03-13
 - Added ability to access some EXIF metadata via `thermogram.camera_metadata`

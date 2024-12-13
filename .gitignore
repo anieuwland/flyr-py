@@ -4,6 +4,6 @@ __pycache__
 dist
 flyr.egg-info/
 .idea
-.venv
+.venv*
 venv
 workspace

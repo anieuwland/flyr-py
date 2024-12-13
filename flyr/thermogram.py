@@ -6,17 +6,20 @@ import os
 import warnings
 import numpy as np
 
-from PIL import Image, ImageFilter
-from nptyping import Array
 from math import sqrt, exp, fsum
-from typing import List, Optional, Dict, Tuple, Union, Any
+from nptyping import Array
+from PIL import Image, ImageFilter
+from typing import List, Optional, Dict, Tuple, Union
 
-import flyr.palettes as palettes
+import flyr.camera_metadata as cm
+import flyr.image_manipulation as manip
+import flyr.measurement_info as mi
 import flyr.normalization as norm
 import flyr.palette_info as pal
+import flyr.palettes as palettes
 import flyr.picture_in_picture as pip
-import flyr.image_manipulation as manip
-import flyr.camera_metadata as cm
+
+# import flyr.text_info as ti
 
 
 class FlyrThermogram:
@@ -36,14 +39,17 @@ class FlyrThermogram:
     """
 
     # Required members variables required to be set
-    __thermal: Array[np.int64, ..., ...]
-    __metadata: Dict[str, Union[float, int]]
     __metadata_adjustments: Dict[str, Union[float, int]]
+    __metadata: Dict[str, Union[float, int]]
     __optical: Optional[Array[int, ..., ..., 3]]
-    palette: Optional[pal.Palette]
-    pip_info: Optional[pip.PictureInPicture]
-    path: Optional[str]
+    __thermal: Array[np.int64, ..., ...]
+
     camera_metadata: Optional[cm.CameraMetadata]
+    measurements: List[mi.Measurement]
+    palette: Optional[pal.Palette]
+    path: Optional[str]
+    pip_info: Optional[pip.PictureInPicture]
+    # text_info: Optional[ti.TextInfo]
 
     def __init__(
         self,
@@ -55,6 +61,8 @@ class FlyrThermogram:
         path: Optional[str] = None,
         metadata_adjustments: Dict[str, Union[float, int]] = {},
         metadata_camera: Optional[cm.CameraMetadata] = None,
+        measurements: List[mi.Measurement] = [],
+        # text_info: Optional[ti.TextInfo] = None,
     ):
         """Initialize a new instance of this class. The raw thermal data and
         the accompanying metadata to correctly interpret this data are
@@ -88,19 +96,22 @@ class FlyrThermogram:
             separation allows both using the original settings and
             calculating temperatures with different physical parameters.
         metadata_camera: Optional[cm.CameraMetadata]
+        measurements: List[mi.Measurement]
 
         Returns
         -------
         FlyrThermogram
         """
-        self.__thermal = thermal  # Raw thermal data
-        self.__optical = optical  # Optical (RGB) photo in the thermogram
         self.__metadata = metadata.copy()
         self.__metadata_adjustments = metadata_adjustments.copy()
-        self.palette = palette
-        self.pip_info = picture_in_picture
-        self.path = path
+        self.__optical = optical  # Optical (RGB) photo in the thermogram
+        self.__thermal = thermal  # Raw thermal data
         self.camera_metadata = metadata_camera
+        self.measurements = measurements
+        self.palette = palette
+        self.path = path
+        self.pip_info = picture_in_picture
+        # self.text_info = text_info
 
     @property
     def kelvin(self) -> Array[np.float64, ..., ...]:
