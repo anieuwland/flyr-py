@@ -161,9 +161,7 @@ Measurements embedded in the thermogram can be accessed via the `measurements` m
 ```python
 import flyr
 
-thermogram1 = flyr.unpack("flir_e50_3.jpg")
-thermogram2 = flyr.unpack("flir_e50_3.jpg")
-thermogram3 = flyr.unpack("flir_e50_3.jpg")
+thermogram = flyr.unpack("flir_e50_3.jpg")
 for m in thermogram.measurements:
     print(f"{m.tool} at {m.params} called {m.label}")
 
