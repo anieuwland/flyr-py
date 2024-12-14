@@ -1,4 +1,4 @@
-from typing import List, Tuple
+from typing import BinaryIO, List, Tuple
 from nptyping import Array
 
 from PIL import Image
@@ -64,3 +64,47 @@ class Palette:
 
     def render_pil(self) -> Image.Image:
         return Image.fromarray(self.render())
+
+
+def parse_palette_info(stream: BinaryIO, metadata: Tuple[int, int, int, int]) -> Palette:
+    (_, _, offset, _) = metadata
+
+    stream.seek(offset)
+    num_colors = int.from_bytes(stream.read(6), "little")
+
+    def read_color_tuple(stream):
+        c1 = int.from_bytes(stream.read(1), "little")
+        c2 = int.from_bytes(stream.read(1), "little")
+        c3 = int.from_bytes(stream.read(1), "little")
+        return (c1, c2, c3)
+
+    above = read_color_tuple(stream)
+    below = read_color_tuple(stream)
+    overflow = read_color_tuple(stream)
+    underflow = read_color_tuple(stream)
+    isotherm1 = read_color_tuple(stream)
+    isotherm2 = read_color_tuple(stream)
+    stream.read(2)
+    method = int.from_bytes(stream.read(1), "little")
+    stretch = int.from_bytes(stream.read(1), "little")
+
+    stream.seek(offset + 112)
+    palette: bytes = stream.read(num_colors * 3)
+    palette_ycc: List[Tuple[int, int, int]] = [
+        (palette[i], palette[i + 1], palette[i + 2]) for i in range(0, len(palette), 3)
+    ]
+
+    return Palette(
+        num_colors,
+        above,
+        below,
+        overflow,
+        underflow,
+        isotherm1,
+        isotherm2,
+        method,
+        stretch,
+        "",  # TODO Read palette file name
+        "",  # TODO Read palette name
+        palette_ycc,
+    )

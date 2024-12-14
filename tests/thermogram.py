@@ -39,6 +39,7 @@ def test_optical_properties(thermogram: flyr.FlyrThermogram):
         assert len(o.shape) == 3
 
 
+@pytest.mark.filterwarnings("ignore:No embedded palette detected")
 @pytest.mark.parametrize("thermogram", defs.passing_unpacked, ids=defs.passing)
 def test_renders(thermogram: flyr.FlyrThermogram):
     k = thermogram.kelvin
@@ -68,7 +69,7 @@ def test_masked_rendering(thermogram: flyr.FlyrThermogram):
     embedded = thermogram.render(palette="embedded")
     grayscale = thermogram.render(palette="grayscale")
     masked = np.array(thermogram.render_pil(0.0, mask))
-    thermogram.render_pil(0.0, mask).save("masked.png")
+    thermogram.render_pil(0.0, mask)
 
     blur_offset = 2
     assert np.all(

@@ -19,8 +19,6 @@ import flyr.palette_info as pal
 import flyr.palettes as palettes
 import flyr.picture_in_picture as pip
 
-# import flyr.text_info as ti
-
 
 class FlyrThermogram:
     """A FlyrThermogram is a class providing read-only access to the data in a typical
@@ -49,7 +47,6 @@ class FlyrThermogram:
     palette: Optional[pal.Palette]
     path: Optional[str]
     pip_info: Optional[pip.PictureInPicture]
-    # text_info: Optional[ti.TextInfo]
 
     def __init__(
         self,
@@ -62,7 +59,6 @@ class FlyrThermogram:
         metadata_adjustments: Dict[str, Union[float, int]] = {},
         metadata_camera: Optional[cm.CameraMetadata] = None,
         measurements: List[mi.Measurement] = [],
-        # text_info: Optional[ti.TextInfo] = None,
     ):
         """Initialize a new instance of this class. The raw thermal data and
         the accompanying metadata to correctly interpret this data are
@@ -111,7 +107,6 @@ class FlyrThermogram:
         self.palette = palette
         self.path = path
         self.pip_info = picture_in_picture
-        # self.text_info = text_info
 
     @property
     def kelvin(self) -> Array[np.float64, ..., ...]:

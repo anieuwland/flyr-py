@@ -1,7 +1,7 @@
 from io import BytesIO
 from typing import List, Tuple
 
-from flyr.flyr import extract_flir_app1, parse_flir_app1
+from flyr.flyr import extract_flir_app1, parse_flir_records
 from flyr.records import RecordIndex
 import flyr.measurement_info as mi
 
@@ -40,7 +40,7 @@ def test_parse_measurement_info(info: Tuple[str, int]):
 
     with open(file, "rb") as stream:
         flir_app1_stream = extract_flir_app1(stream)
-        records = parse_flir_app1(flir_app1_stream)
+        records = parse_flir_records(flir_app1_stream)
         stream.seek(0)
         record = records.get(RecordIndex.MEASUREMENT_INFO.value, None)
         if record is None:
