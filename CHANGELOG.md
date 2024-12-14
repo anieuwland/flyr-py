@@ -2,6 +2,8 @@ Flyr ChangeLog
 ==============
 
 ## Upcoming
+
+## 3.4.0 - 2024-12-14
 - Exposed embedded measurements via `FlyrThermogram.measurements`.
   Specifically spot, ellipsis and area are tested for. Others such as line
   are expected to work too, but untested, due to lack of examples.

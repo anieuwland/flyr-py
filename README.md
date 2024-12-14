@@ -21,20 +21,13 @@ pip install flyr
 
 ## Latest additional features
 
-These features appeared in 3.1.0 through 3.3.0. Also see the CHANGELOG.md for feature history.
+These features appeared in 3.4.0. Also see the CHANGELOG.md for feature history.
 
-- Added ability to access some EXIF metadata via `thermogram.camera_metadata` (GPS, date, camera)
-- Added ability to mask renders or mask picture-in-pictures, thermally highlighting only the masked region
-- Added ability to render grayscale-inverted
-- Added ability to render picture-in-pictures
-- Added ability to emphasize edges in renders using the optical data
-- Added options to the flyr executable for the above two features
+- Exposed embedded measurements, such as spot, ellipsis and area, via `FlyrThermogram.measurements`; other are expected to work too, but untested
 
 ## Upcoming features
 
 These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
-
-* Exposed embedded measurements, such as spot, ellipsis and area, via `FlyrThermogram.measurements`; other are expected to work too, but untested
 
 ## Usage and features
 ### Different units
