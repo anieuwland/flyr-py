@@ -44,12 +44,6 @@ definitions:
             caches:
               - pip
         - step:
-            name: Integration (Python 3.6)
-            image: python:3.6
-            script: *ci
-            caches:
-              - pip
-        - step:
             name: Integration (Python 3.7)
             image: python:3.7
             script: *ci
