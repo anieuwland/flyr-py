@@ -135,6 +135,9 @@ def main():
     parser.add_argument("--optical-dest", "-o", default="", required=False)
     parser.add_argument("--pnp-dest", "-p", default="", required=False)
     parser.add_argument("--emboss-dest", "-e", default="", required=False)
+    parser.add_argument(
+        "--print-measurements", "-m", action="store_true", default=False, required=False
+    )
     parser.add_argument("thermogram")
     args = parser.parse_args()
 
@@ -157,14 +160,19 @@ def main():
         if args.render_dest:
             thermogram.render_pil().save(args.render_dest)
 
-        if args.optical_dest:
+        if args.optical_dest and thermogram.optical_pil is not None:
             thermogram.optical_pil.save(args.optical_dest)
 
         if args.pnp_dest:
-            thermogram.picture_in_picture().save(args.pnp_dest)
+            thermogram.picture_in_picture_pil().save(args.pnp_dest)
 
         if args.emboss_dest:
             thermogram.render_pil(edge_emphasis=0.275).save(args.emboss_dest)
+
+        if args.print_measurements:
+            for m in thermogram.measurements:
+                ident = f"{m.tool.name.capitalize()} {m.label}".strip()
+                print(f"{ident}: {m.params}")
     except Exception as e:
         msg = f"{tb.format_exc()}\n{script}: error: failed unpacking {args.thermogram}"
         print(msg)

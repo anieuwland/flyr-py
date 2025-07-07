@@ -64,13 +64,13 @@ def parse_measurement(stream: BinaryIO) -> Optional[Measurement]:
     tool = int.from_bytes(stream.read(1), "big")
     # measurement_no = int.from_bytes(stream.read(2), "big")
 
-    stream.seek(24, 1)
+    stream.seek(25, 1)
     params: List[int] = []
     while len(params) * 2 < num_bytes_params:
-        param = int.from_bytes(stream.read(2), "big")
+        param = int.from_bytes(stream.read(2), "little")
         params.append(param)
 
-    label = stream.read(num_bytes_label).decode("utf-16be").rstrip("\x00")
+    label = stream.read(num_bytes_label).decode("utf-16le").rstrip("\x00")
 
     values = [v.value for v in Tool]
     return Measurement(Tool(tool), params, label) if tool in values else None
