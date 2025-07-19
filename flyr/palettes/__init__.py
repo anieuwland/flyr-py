@@ -8,7 +8,7 @@
 from typing import List, Dict, Union, Tuple
 
 import numpy as np
-from nptyping import Array
+from flyr.dtypes import Generic2DArray, RGBArray
 
 from .cividis import cividis
 from .copper import copper
@@ -45,19 +45,19 @@ palettes: Dict[str, List[Tuple[int, int, int]]] = {
 
 
 def map_colors(
-    thermal: Array[float, ..., ...],
+    thermal: Generic2DArray[np.float64],
     palette: Union[str, List[Tuple[int, int, int]]] = "jet",
-) -> Array[np.uint8, ..., ..., 3]:
+) -> RGBArray:
     """Colors a normalized image array.
 
     Parameters
     ----------
-    thermal: Array[float, ..., ...]
+    thermal: Generic2DArray[np.float64]
         A normalized array, that is all values are between 0 and 1.
 
     Returns
     -------
-    Array[np.uint8, ..., ..., 3]
+    RGBArray
         A 3D array with channels as its last dimension, containing integers
         between 0 and 255.
     """

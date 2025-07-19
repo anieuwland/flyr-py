@@ -1,5 +1,5 @@
 from typing import BinaryIO, List, Tuple
-from nptyping import Array
+from flyr.dtypes import RGBArray
 
 from PIL import Image
 import numpy as np
@@ -54,7 +54,7 @@ class Palette:
         assert len(self.yccs) > 0
         assert len(self.yccs) == len(self.rgbs)
 
-    def render(self) -> Array[np.uint8, ..., ..., 3]:
+    def render(self) -> RGBArray:
         img = np.zeros((20, self.num_colors * 2, 3), dtype=np.uint8)
         for i, (r, g, b) in enumerate(self.rgbs):
             img[:, i * 2 : (i + 1) * 2, 0] = r

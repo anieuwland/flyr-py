@@ -1,11 +1,11 @@
-from nptyping import Array
+from flyr.dtypes import Generic2DArray
 
 import numpy as np
 
 
 def by_minmax(
-    min_t: float, max_t: float, thermal: Array[float, ..., ...]
-) -> Array[float, ..., ...]:
+    min_t: float, max_t: float, thermal: Generic2DArray[np.float64]
+) -> Generic2DArray[np.float64]:
     """Normalize the given array to be between 0 and 1 using the given minimum
     and maximum values.
 
@@ -15,12 +15,12 @@ def by_minmax(
         The value to clip the input array to and which should map to 0.
     max_t: float
         The value to clip the input array to and which should map to 1.
-    thermal: Array[float, ..., ...]
+    thermal: Generic2DArray[np.float64]
         The array to normalize.
 
     Returns
     -------
-    Array[float, ..., ...]
+    Generic2DArray[np.float64]
         An array with all values between 0 and 1
     """
     err_msg = f"Minimum value {min_t} should be smaller than maximum value {max_t}"
@@ -31,8 +31,8 @@ def by_minmax(
 
 
 def by_percentiles(
-    min_p: float, max_p: float, thermal: Array[np.float64, ..., ...]
-) -> Array[np.float64, ..., ...]:
+    min_p: float, max_p: float, thermal: Generic2DArray[np.float64]
+) -> Generic2DArray[np.float64]:
     """Normalizes the given thermal array using the values at the given minimum
     and maximum percentiles.
 
@@ -44,12 +44,12 @@ def by_percentiles(
     max_p: float
         Value between 0 and 1 that is greater than `min_p`. Indicates the
         percentile from which to take the maximum normalization value.
-    thermal: Array[np.float64, ..., ...]
+    thermal: Generic2DArray[np.float64]
         Array to normalize.
 
     Returns
     -------
-    Array[np.float64, ..., ...]
+    Generic2DArray[np.float64]
         The normalized array, all np.float64 values between 0 and 1.
     """
     assert 0.0 <= min_p < max_p <= 1.0

@@ -1,6 +1,6 @@
 from io import BytesIO
 from typing import BinaryIO, Tuple
-from nptyping import Array
+from flyr.dtypes import GrayArray
 
 import numpy as np
 from PIL import Image
@@ -8,7 +8,7 @@ from PIL import Image
 
 def parse_embedded_image(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
-) -> Tuple[int, int, Array[np.uint8, ..., ...]]:
+) -> Tuple[int, int, GrayArray]:
     (entry_idx, _, offset, length) = metadata
     stream.seek(offset)
 

@@ -33,7 +33,7 @@ setup(
     },
     download_url=f"https://bitbucket.org/nimmerwoner/flyr/downloads/flyr-{version_nr}.tar.gz",
     keywords=["flir", "thermography", "heat imagery"],
-    install_requires=["numpy", "nptyping==0.3.1", "pillow"],
+    install_requires=["numpy", "pillow"],
     python_requires=">=3.6",
     classifiers=[
         "Intended Audience :: Developers",

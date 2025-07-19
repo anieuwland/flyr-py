@@ -1,0 +1,18 @@
+from typing import Annotated, Literal, TypeVar
+import numpy as np
+import numpy.typing as npt
+
+DType = TypeVar("DType", bound=np.generic)
+
+# Masks are type bool and have 2 dimensions
+MaskArray = Annotated[npt.NDArray[np.bool_], Literal[2]]
+
+# Grayscale images are type uint8 and have 2 dimensions
+GrayArray = Annotated[npt.NDArray[np.uint8], Literal[2]]
+
+# RGB images are type uint8 and have 3 dimensions
+RGBArray = Annotated[npt.NDArray[np.uint8], Literal[3]]
+
+# Generic 2D and 3D arrays
+Generic2DArray = Annotated[npt.NDArray[DType], Literal[2]]
+Generic3DArray = Annotated[npt.NDArray[DType], Literal[3]]

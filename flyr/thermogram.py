@@ -7,7 +7,7 @@ import warnings
 import numpy as np
 
 from math import sqrt, exp, fsum
-from nptyping import Array
+from flyr.dtypes import Generic2DArray, GrayArray, MaskArray, RGBArray
 from PIL import Image, ImageFilter
 from typing import List, Optional, Dict, Tuple, Union
 
@@ -39,8 +39,8 @@ class FlyrThermogram:
     # Required members variables required to be set
     __metadata_adjustments: Dict[str, Union[float, int]]
     __metadata: Dict[str, Union[float, int]]
-    __optical: Optional[Array[int, ..., ..., 3]]
-    __thermal: Array[np.int64, ..., ...]
+    __optical: Optional[RGBArray]
+    __thermal: Generic2DArray[np.int64]
 
     camera_metadata: Optional[cm.CameraMetadata]
     measurements: List[mi.Measurement]
@@ -50,9 +50,9 @@ class FlyrThermogram:
 
     def __init__(
         self,
-        thermal: Array[np.int64, ..., ...],
+        thermal: Generic2DArray[np.int64],
         metadata: Dict[str, Union[float, int]],
-        optical: Optional[Array[np.uint8, ..., ..., 3]] = None,
+        optical: Optional[RGBArray] = None,
         palette: Optional[pal.Palette] = None,
         picture_in_picture: Optional[pip.PictureInPicture] = None,
         path: Optional[str] = None,
@@ -66,13 +66,13 @@ class FlyrThermogram:
 
         Parameters
         ----------
-        thermal: Array[np.int64, ..., ...]
+        thermal: Generic2DArray[np.int64]
             A 2D numpy array of 64 bit integers. This is the raw thermal
             data as it is stored in the FLIR file. Order is [H, W].
         metadata: Dict[str, Union[float, int]]
             A dictionary with physical parameters to interpret the raw
             thermal data, as it was included in the original FLIR file.
-        optical: Array[np.uint8, ..., ..., 3]
+        optical: RGBArray
             A 3D numpy array of 8 bit integers, in the order of [H, W, C].
             This should be a 'normal' photo (RGB) of the same scene as
             thermogram.
@@ -109,48 +109,48 @@ class FlyrThermogram:
         self.pip_info = picture_in_picture
 
     @property
-    def kelvin(self) -> Array[np.float64, ..., ...]:
+    def kelvin(self) -> Generic2DArray[np.float64]:
         """A property method that returns the thermogram's temperature in
         kelvin (K).
 
         Returns
         -------
-        Array[np.float64, ..., ...]
+        Generic2DArray[np.float64]
             A 2D array of numpy float values in kelvin. Order is [H, W].
         """
         return self.__raw_to_kelvin_with_metadata(self.__thermal)
 
     @property
-    def celsius(self) -> Array[np.float64, ..., ...]:
+    def celsius(self) -> Generic2DArray[np.float64]:
         """A property method that returns the thermogram's temperature in
         degrees celsius (°C).
 
         Returns
         -------
-        Array[np.float64, ..., ...]
+        Generic2DArray[np.float64]
             A 2D array of numpy float values in celsius. Order is [H, W].
         """
         return self.kelvin - 273.15
 
     @property
-    def fahrenheit(self) -> Array[np.float64, ..., ...]:
+    def fahrenheit(self) -> Generic2DArray[np.float64]:
         """A property method that returns the thermogram's temperature in
         degrees fahrenheit (°F).
 
         Returns
         -------
-        Array[np.float64, ..., ...]
+        Generic2DArray[np.float64]
             A 2D array of numpy float values in fahrenheit. Order is [H, W].
         """
         return self.celsius * 1.8 + 32.00
 
     @property
-    def optical(self) -> Optional[Array[np.uint8, ..., ..., 3]]:
+    def optical(self) -> Optional[RGBArray]:
         """Returns the thermogram's embedded photo.
 
         Returns
         -------
-        Array[np.uint8, ..., ..., 3]
+        RGBArray or `None`
             A 3D array of 8 bit integers containing the RGB photo
             embedded within the FLIR thermogram.  Order is [H, W, C].
         """
@@ -185,7 +185,7 @@ class FlyrThermogram:
         max_v: Optional[float] = None,
         unit: str = "kelvin",
         palette: Union[str, List[Tuple[int, int, int]]] = "embedded",
-    ) -> Array[np.uint8, ..., ..., 3]:
+    ) -> RGBArray:
         """Renders the thermogram to RGB with the given settings.
 
         First the thermogram is normalized using the given interval and
@@ -219,7 +219,7 @@ class FlyrThermogram:
 
         Returns
         -------
-        Array[np.uint8, ..., ..., ...]
+        RGBArray
             A three dimensional array of integers between 0 and 255,
             representing an RGB render of the thermogram. Order is
             [H, W, C].
@@ -274,7 +274,7 @@ class FlyrThermogram:
     def render_pil(
         self,
         edge_emphasis: float = 0.0,
-        mask: Optional[Array[bool, ..., ...]] = None,
+        mask: Optional[MaskArray] = None,
         **kwargs,
     ) -> Image.Image:
         """Renders the thermogram, but returns a pillow Image object.
@@ -355,7 +355,7 @@ class FlyrThermogram:
         render_opacity: float = 1.0,
         render_crop: bool = True,
         edge_emphasis: float = 0.0,
-        mask: Optional[Array[bool, ..., ...]] = None,
+        mask: Optional[MaskArray] = None,
         mask_mode: str = "classical",
     ) -> Image.Image:
         optical_pil = self.optical_pil
@@ -407,7 +407,7 @@ class FlyrThermogram:
 
     def embossment_masks(
         self, opacity: float = 0.275
-    ) -> Tuple[Array[np.uint8, ..., ...], Array[np.uint8, ..., ...]]:
+    ) -> Tuple[GrayArray, GrayArray]:
         opacity = min(max(opacity, 0.0), 1.0)
         if self.__optical is None:
             raise ValueError("Impossible operation due to missing optical image")
@@ -539,7 +539,7 @@ class FlyrThermogram:
 
     def __raw_to_kelvin_with_metadata(
         self, thermal, orig: bool = False
-    ) -> Array[np.float64, ..., ...]:
+    ) -> Generic2DArray[np.float64]:
         metadata = self.__metadata.copy()
         if not orig:
             metadata.update(self.__metadata_adjustments)
@@ -585,13 +585,13 @@ class FlyrThermogram:
         atmospheric_trans_beta1,
         atmospheric_trans_beta2,
         atmospheric_trans_x,
-    ) -> Array[np.float64, ..., ...]:
+    ) -> Generic2DArray[np.float64]:
         """Use the details camera info metadata to translate the raw
         temperatures to °Kelvin.
 
         Parameters
         ----------
-        thermal: Array[float, ..., ...]
+        thermal: Generic2DArray[np.float64]
             The thermal data to convert from raw values to kelvin
         emissivity : float
         object_distance : float
@@ -619,7 +619,7 @@ class FlyrThermogram:
 
         Returns
         -------
-        Array[np.float64, ..., ...]
+        Generic2DArray[np.float64]
             An array of float64 values in kelvin.
         """
         # Transmission through window (calibrated)

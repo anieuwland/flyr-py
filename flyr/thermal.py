@@ -3,7 +3,7 @@ import struct
 from typing import BinaryIO, Dict, Tuple, Union
 
 import numpy as np
-from nptyping import Array
+from flyr.dtypes import GrayArray
 from PIL import Image
 
 
@@ -90,7 +90,7 @@ def parse_camera_info(
 
 def parse_raw_data(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
-) -> Tuple[int, int, Array[np.uint8, ..., ...]]:
+) -> Tuple[int, int, GrayArray]:
     (_, _, offset, length) = metadata
     stream.seek(offset)
 
