@@ -1,10 +1,11 @@
 from io import BytesIO
+from typing import BinaryIO, Dict, Tuple, Union, Callable
 import struct
-from typing import BinaryIO, Dict, Tuple, Union
 
 import numpy as np
-from flyr.dtypes import GrayArray
 from PIL import Image
+
+from flyr.dtypes import RawArray
 
 
 def parse_camera_info(
@@ -90,7 +91,7 @@ def parse_camera_info(
 
 def parse_raw_data(
     stream: BinaryIO, metadata: Tuple[int, int, int, int]
-) -> Tuple[int, int, GrayArray]:
+) -> Tuple[int, int, RawArray]:
     (_, _, offset, length) = metadata
     stream.seek(offset)
 
@@ -109,6 +110,7 @@ def parse_raw_data(
 
     # Some thermograms have the raw data stored as PNG files, others simply the
     # sequence of bytes
+    thermal_np: RawArray
     if thermal_bytes[:4] != b"\x89PNG":
         u16s = []
         u16 = thermal_stream.read(2)
@@ -119,7 +121,8 @@ def parse_raw_data(
     else:
         # FLIR PNG data is in the wrong byte order
         thermal_img = Image.open(thermal_stream)
-        thermal_np = np.array(thermal_img)  # type: ignore
+        thermal_np = np.array(thermal_img)
+        fix_byte_order: Callable[[RawArray], RawArray]
         fix_byte_order = np.vectorize(lambda x: (x >> 8) + ((x & 0x00FF) << 8))
         thermal_np = fix_byte_order(thermal_np)
 

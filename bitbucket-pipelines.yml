@@ -14,7 +14,7 @@ definitions:
     - step:
         script: &staticanalysis
           - python --version
-          - pip install 'mypy>0.970,<1.14.0' black==22.8.0
+          - pip install 'mypy>=1.11.0,<1.18.0' black==22.8.0
           - pip install .
           - mypy flyr
           - find flyr -type f | grep \\.py$ | xargs black --check
@@ -26,8 +26,8 @@ definitions:
           - pre-commit run --all-files
     - parallel: &parallel_ci
         - step:
-            name: Static analysis (Python 3.6)
-            image: python:3.6
+            name: Static analysis (Python 3.9)
+            image: python:3.9
             script: *staticanalysis
             caches:
               - pip
@@ -41,18 +41,6 @@ definitions:
             name: Pre-commit (Python 3.12)
             image: python:3.12
             script: *precommit
-            caches:
-              - pip
-        - step:
-            name: Integration (Python 3.7)
-            image: python:3.7
-            script: *ci
-            caches:
-              - pip
-        - step:
-            name: Integration (Python 3.8)
-            image: python:3.8
-            script: *ci
             caches:
               - pip
         - step:

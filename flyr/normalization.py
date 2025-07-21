@@ -54,7 +54,7 @@ def by_percentiles(
     """
     assert 0.0 <= min_p < max_p <= 1.0
     return by_minmax(
-        np.percentile(thermal, int(min_p * 100)),
-        np.percentile(thermal, int(max_p * 100)),
+        np.percentile(thermal, int(min_p * 100)).item(),
+        np.percentile(thermal, int(max_p * 100)).item(),
         thermal,
     )

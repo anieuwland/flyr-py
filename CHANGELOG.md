@@ -3,6 +3,13 @@ Flyr ChangeLog
 
 ## Upcoming
 
+## 4.0.0 - 2025-05-21
+- Phased out nptyping in favor of numpy's typing module for array annotation.
+  Nothing was functionally changed; only type annotations.
+
+## 3.4.1 - 2025-07-07
+- Fixed measurement coordinate parsing: any coordinate over 255 was wrong.
+
 ## 3.4.0 - 2024-12-14
 - Exposed embedded measurements via `FlyrThermogram.measurements`.
   Specifically spot, ellipsis and area are tested for. Others such as line

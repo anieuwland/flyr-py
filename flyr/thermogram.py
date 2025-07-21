@@ -7,10 +7,10 @@ import warnings
 import numpy as np
 
 from math import sqrt, exp, fsum
-from flyr.dtypes import Generic2DArray, GrayArray, MaskArray, RGBArray
 from PIL import Image, ImageFilter
 from typing import List, Optional, Dict, Tuple, Union
 
+from flyr.dtypes import Generic2DArray, GrayArray, MaskArray, RGBArray, RawArray
 import flyr.camera_metadata as cm
 import flyr.image_manipulation as manip
 import flyr.measurement_info as mi
@@ -40,7 +40,7 @@ class FlyrThermogram:
     __metadata_adjustments: Dict[str, Union[float, int]]
     __metadata: Dict[str, Union[float, int]]
     __optical: Optional[RGBArray]
-    __thermal: Generic2DArray[np.int64]
+    __thermal: RawArray
 
     camera_metadata: Optional[cm.CameraMetadata]
     measurements: List[mi.Measurement]
@@ -50,7 +50,7 @@ class FlyrThermogram:
 
     def __init__(
         self,
-        thermal: Generic2DArray[np.int64],
+        thermal: RawArray,
         metadata: Dict[str, Union[float, int]],
         optical: Optional[RGBArray] = None,
         palette: Optional[pal.Palette] = None,
@@ -66,8 +66,8 @@ class FlyrThermogram:
 
         Parameters
         ----------
-        thermal: Generic2DArray[np.int64]
-            A 2D numpy array of 64 bit integers. This is the raw thermal
+        thermal: RawArray
+            A 2D numpy array of 64 or 16 bit integers. This is the raw thermal
             data as it is stored in the FLIR file. Order is [H, W].
         metadata: Dict[str, Union[float, int]]
             A dictionary with physical parameters to interpret the raw
@@ -405,9 +405,7 @@ class FlyrThermogram:
         optical_pil.paste(render_pil, (origin_x, origin_y), render_pil)
         return optical_pil.convert("RGB")
 
-    def embossment_masks(
-        self, opacity: float = 0.275
-    ) -> Tuple[GrayArray, GrayArray]:
+    def embossment_masks(self, opacity: float = 0.275) -> Tuple[GrayArray, GrayArray]:
         opacity = min(max(opacity, 0.0), 1.0)
         if self.__optical is None:
             raise ValueError("Impossible operation due to missing optical image")
@@ -591,7 +589,7 @@ class FlyrThermogram:
 
         Parameters
         ----------
-        thermal: Generic2DArray[np.float64]
+        thermal: RawArray
             The thermal data to convert from raw values to kelvin
         emissivity : float
         object_distance : float

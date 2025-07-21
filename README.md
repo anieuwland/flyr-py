@@ -19,11 +19,16 @@ Flyr is installable from [PyPi](https://pypi.org/project/flyr/):
 pip install flyr
 ```
 
-## Latest additional features
+## Latest changes
 
-These features appeared in 3.4.0. Also see the CHANGELOG.md for feature history.
+These changes appeared in v4.0.0. Also see the CHANGELOG.md for feature history.
 
-- Exposed embedded measurements, such as spot, ellipsis and area, via `FlyrThermogram.measurements`; other are expected to work too, but untested
+- Phased out nptyping in favor of numpy's typing module for array annotation. Nothing was functionally changed; only type annotations.
+
+Previously, for v3.4.0 and v3.4.1:
+
+- Exposed embedded measurements via `FlyrThermogram.measurements`. Specifically spot, ellipsis and area are tested for. Others such as line are expected to work too, but untested, due to lack of examples.
+- Fixed measurement coordinate parsing: any coordinate over 255 was wrong.
 
 ## Upcoming features
 
