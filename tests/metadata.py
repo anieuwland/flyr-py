@@ -1,12 +1,9 @@
 import os
-from typing import Optional
 
-import pytest
 import definitions as defs
-
+import pytest
 
 import flyr.camera_metadata as cm
-
 
 __makes = {
     "flir_e40_1.jpg": "FLIR Systems",
@@ -50,3 +47,12 @@ def test_exif_parsing(file: str):
     assert isinstance(md.gps_altitude, float) or md.gps_altitude is None
     assert isinstance(md.gps_image_direction, float) or md.gps_image_direction is None
     assert isinstance(md.gps_map_datum, str) or md.gps_map_datum is None
+
+
+@pytest.mark.parametrize(
+    "file,result",
+    [("thermograms/flir_c5_2.jpg", "0206"), ("thermograms/flir_c5_3.jpg", "0207")],
+)
+def test_image_description_parsing(file: str, result: str):
+    md = cm.CameraMetadata(file)
+    assert md.image_description == result

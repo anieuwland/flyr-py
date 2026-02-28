@@ -1,10 +1,9 @@
-from typing import Optional, Dict, Any, Union, BinaryIO
-import re
 import datetime as dt
+import re
+from typing import Any, BinaryIO, Dict, Optional, Union
 
-import PIL.Image as pili
 import PIL.ExifTags as pilx
-
+import PIL.Image as pili
 
 _search_pattern = re.compile("(.)([A-Z][a-z]+)")
 _replace_pattern = re.compile("([a-z0-9])([A-Z])")
@@ -139,6 +138,11 @@ class CameraMetadata:
         val: Optional[float] = self.__exif.get(37386)
         return round(val, 4) if isinstance(val, float) else None
 
+    @property
+    def image_description(self) -> Optional[str]:
+        val: Optional[str] = self.__exif.get(270)
+        return val if val else None
+
 
 if __name__ == "__main__":
     import argparse
@@ -156,6 +160,7 @@ if __name__ == "__main__":
     print(cm.gps_latitude)
     print(cm.gps_longitude)
     print(cm.gps_map_datum)
+    print(cm.image_description)
     print(cm.make)
     print(cm.model)
     print(cm.software)

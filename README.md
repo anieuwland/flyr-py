@@ -34,6 +34,8 @@ Previously, for v3.4.0 and v3.4.1:
 
 These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
 
+- Exposed the EXIF ImageDescription field in CameraMetadata.
+
 ## Usage and features
 ### Different units
 Thermal data is available in kelvin, celsius and fahrenheit.
@@ -55,7 +57,6 @@ thermal = thermogram.fahrenheit  # As fahrenheit
 To read the embedded photo, access either `optical` or `optical_pil` to respectively get a 3D numpy or Pillow Image object with the photo.
 
 ```python
-
 import flyr
 
 flir_path = "thermograms/flir_e5_2.jpg"
@@ -232,6 +233,7 @@ print(cm.gps_image_direction)  # (float)
 print(cm.gps_latitude)  # (float)
 print(cm.gps_longitude)  # (float)
 print(cm.gps_map_datum)  # (str)
+print(cm.image_description)  # (str)
 print(cm.make)  # (str)
 print(cm.model)  # (str)
 print(cm.software)  # (str)
@@ -243,16 +245,9 @@ The `data` and `gps_data` properties may also contain values not accessible via 
 
 
 ## Supported cameras
-Currently this library has been tested to work with:
+Currently this library has been tested with most FLIR camera's and you should be able to simple expect your thermogram to be parsed successfully. Check the thermograms folder for models that have been explicitly tested against.
 
-* FLIR C5
-* FLIR E4, E5, E6, E8, E8XT, E30, E30BX, E40, E50, E50BX, E53, E60BX, E75
-* FLIR I5
-* FLIR ONE, ONE Pro, ONE Pro Next Gen
-* FLIR P60 (PAL)
-* FLIR SC660
-* FLIR T630SC, T660
-* FLIR ThermaCAM B400
+In case you possess a camera that is not supported, do not hesitate to report an issue. Please submit sample thermograms along with it.
 
 ## Contributing
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change. Most help is currently needed supporting more models and testing against more pictures. Testing and developing for your own camera's images or FLIR Tools' samples is recommended.

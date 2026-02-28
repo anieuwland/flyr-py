@@ -3,6 +3,8 @@ Flyr ChangeLog
 
 ## Upcoming
 
+- Exposed the EXIF ImageDescription field in CameraMetadata.
+
 ## 4.0.0 - 2025-05-21
 - Phased out nptyping in favor of numpy's typing module for array annotation.
   Nothing was functionally changed; only type annotations.
