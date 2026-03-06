@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 
-""" Main module containing the code that parses/unpacks a FLIR file.
+"""Main module containing the code that parses/unpacks a FLIR file.
 
-    The most important function here for end users is `unpack()` which starts
-    the unpacking sequence. It returns a `FlyrThermogram`, defined in
-    thermogram.py, so check there for the main way to interface with the
-    results.
+The most important function here for end users is `unpack()` which starts
+the unpacking sequence. It returns a `FlyrThermogram`, defined in
+thermogram.py, so check there for the main way to interface with the
+results.
 
-    Much of the documentation needed to implement this was gotten from
-    exiftool (https://exiftool.org/TagNames/FLIR.html).
+Much of the documentation needed to implement this was gotten from
+exiftool (https://exiftool.org/TagNames/FLIR.html).
 """
 
 # FIXME stop depending on PIL and nptyping
 
 # Standard library imports
-from io import BufferedIOBase
-from typing import Callable, Dict, List, BinaryIO, Tuple, TypeVar, Union
 import os
+from io import BufferedIOBase
+from typing import BinaryIO, Callable, Dict, List, Tuple, TypeVar, Union
 
 # Self imports
 from .camera_metadata import CameraMetadata
@@ -27,7 +27,6 @@ from .picture_in_picture import parse_pip_info
 from .records import RecordIndex, extract_flir_app1, parse_flir_records
 from .thermal import parse_camera_info, parse_raw_data
 from .thermogram import FlyrThermogram
-
 
 T = TypeVar("T")
 
@@ -122,8 +121,8 @@ def _try_parse(
 
 def main():
     import argparse
-    import warnings
     import traceback as tb
+    import warnings
     from pprint import pprint
 
     parser = argparse.ArgumentParser()
@@ -137,6 +136,9 @@ def main():
     parser.add_argument("--emboss-dest", "-e", default="", required=False)
     parser.add_argument(
         "--print-measurements", "-m", action="store_true", default=False, required=False
+    )
+    parser.add_argument(
+        "--correct-msx", "--msx", action="store_true", default=False, required=False
     )
     parser.add_argument("thermogram")
     args = parser.parse_args()
@@ -164,10 +166,16 @@ def main():
             thermogram.optical_pil.save(args.optical_dest)
 
         if args.pnp_dest:
-            thermogram.picture_in_picture_pil().save(args.pnp_dest)
+            msx_correction = args.correct_msx
+            render = thermogram.picture_in_picture_pil(msx_correction=msx_correction)
+            render.save(args.pnp_dest)
 
         if args.emboss_dest:
-            thermogram.render_pil(edge_emphasis=0.275).save(args.emboss_dest)
+            msx_correction = args.correct_msx
+            render = thermogram.render_pil(
+                edge_emphasis=0.275, msx_correction=msx_correction
+            )
+            render.save(args.emboss_dest)
 
         if args.print_measurements:
             for m in thermogram.measurements:

@@ -1,7 +1,7 @@
 """Module containing the implementation of the distance estimation algorithm to
 estimate the shift between thermal and optical images."""
 
-from typing import Optional, Tuple, Union
+from typing import Tuple, Union
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -21,19 +21,18 @@ def estimate_shift(
     thermal_image: GrayArray,
     optical_image: RGBArray,
     pip_info: PictureInPicture,
-    masks: Tuple[Optional[MaskArray], Optional[MaskArray]],
 ) -> Tuple[int, int]:
     """Estimate the shift between thermal and optical images using a distance estimation algorithm.
 
     Parameters
     ----------
-    thermal_image : GrayArray
+    thermal_image: GrayArray
         The thermal image.
-    optical_image : RGBArray
+    optical_image: RGBArray
         The optical image.
-    pip_info : PictureInPicture
+    pip_info: PictureInPicture
         The picture in picture information.
-    masks : Tuple[Optional[MaskArray], Optional[MaskArray]]
+    masks: Tuple[Optional[MaskArray], Optional[MaskArray]]
         The masks to be used in the phase correlation algorithm. If None, the masks will be
         built using the gradient edge maps of the images.
 
@@ -56,10 +55,7 @@ def estimate_shift(
     size = thermal_crop.shape[1], thermal_crop.shape[0]
     cover = ImageOps.cover(Image.fromarray(optical_crop), size)
     optical_crop = np.array(cover)
-
-    thermal_edges, optical_edges = _identify_masks_condition(
-        thermal_crop, optical_crop, masks
-    )
+    thermal_edges, optical_edges = _calculate_edges(thermal_crop, optical_crop)
 
     if not np.any(thermal_edges):
         msg = "The mask for the thermal image must contain at least one object. But, it's empty."
@@ -72,22 +68,20 @@ def estimate_shift(
     return calculate_translation(optical_edges, thermal_edges)
 
 
-def _identify_masks_condition(
+def _calculate_edges(
     thermal_image: GrayArray,
     optical_image: RGBArray,
-    masks: Tuple[Optional[MaskArray], Optional[MaskArray]],
 ) -> Tuple[MaskArray, MaskArray]:
-    """Identify the masks to be used in the distance estimation algorithm.
-    If the masks are not provided, they will be built using the gradient
-    edge maps of the images.
+    """Generate the masks to be used in the distance estimation algorithm using
+    gradient edge maps.
 
     Parameters
     ----------
-    thermal_image : GrayArray
+    thermal_image: GrayArray
         The thermal image.
-    optical_image : RGBArray
+    optical_image: RGBArray
         The optical image.
-    masks : Tuple[Optional[MaskArray], Optional[MaskArray]]
+    masks: Tuple[Optional[MaskArray], Optional[MaskArray]]
         The masks to be used in the phase correlation algorithm.
 
     Raises
@@ -100,25 +94,8 @@ def _identify_masks_condition(
     Tuple[MaskArray, MaskArray]
         The masks to be used in the phase correlation algorithm.
     """
-    thermal_mask, optical_mask = masks
-    if thermal_mask is not None and optical_mask is not None:
-        size = thermal_mask.shape[1], thermal_mask.shape[0]
-        cover = ImageOps.cover(Image.fromarray(optical_mask), size)
-        optical_mask = np.array(cover)
-    elif thermal_mask is not None and optical_mask is None:
-        optical_mask = _build_gradient_edge_maps(optical_image)
-    elif thermal_mask is None and optical_mask is None:
-        thermal_mask = _build_gradient_edge_maps(thermal_image)
-        optical_mask = _build_gradient_edge_maps(optical_image)
-    elif thermal_mask is None and optical_mask is not None:
-        msg = "You have provided an optical mask but forgot to provide a thermal mask. Please provide both masks or only the thermal one."
-        raise ValueError(msg)
-    else:
-        ValueError("Should be unreachable")
-
-    assert thermal_mask is not None
-    assert optical_mask is not None
-
+    thermal_mask = _build_gradient_edge_maps(thermal_image)
+    optical_mask = _build_gradient_edge_maps(optical_image)
     return thermal_mask, optical_mask
 
 

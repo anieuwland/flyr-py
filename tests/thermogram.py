@@ -7,6 +7,7 @@ import PIL
 import pytest
 
 import flyr
+from flyr.edges import _embossment_masks, _embossment_masks_pil
 
 
 @pytest.mark.parametrize("thermogram", defs.passing_unpacked, ids=defs.passing)
@@ -46,7 +47,14 @@ def test_renders(thermogram: flyr.FlyrThermogram):
     c = thermogram.celsius
     f = thermogram.fahrenheit
     r = thermogram.render()
-    r_pil = thermogram.render_pil(edge_emphasis=1.0)
+
+    render_with_edges = lambda: thermogram.render_pil(edge_emphasis=1.0)
+    if thermogram.optical is None:
+        with pytest.raises(ValueError):
+            r_pil = render_with_edges()
+        return
+
+    r_pil = render_with_edges()
 
     assert isinstance(r, np.ndarray)
     assert isinstance(r_pil, PIL.Image.Image)
@@ -185,8 +193,8 @@ def test_picture_in_picture(t: flyr.FlyrThermogram):
 
         # Not real tests, but at least ensures the code is executed
         mask = np.random.choice([False, True], size=t.kelvin.shape)
-        _ = np.array(t.picture_in_picture_pil(thermal_mask=mask, mask_mode="alternative"))
-        pip_class1 = t.picture_in_picture_pil(thermal_mask=mask, mask_mode="classical")
+        _ = np.array(t.picture_in_picture_pil(thermal_mask=mask, mask_mode="grayscale"))
+        pip_class1 = t.picture_in_picture_pil(thermal_mask=mask, mask_mode="exclude")
         pip_class2 = t.picture_in_picture_pil(thermal_mask=mask)
         assert np.all(pip_class1 == pip_class2)
 
@@ -200,12 +208,12 @@ def embossment_masks(t: flyr.FlyrThermogram):
         except:
             pass
     else:
-        e, o = t.embossment_masks()
+        e, o = _embossment_masks(t.optical)
         assert isinstance(e, np.ndarray)
         assert isinstance(o, np.ndarray)
         assert e.shape == o.shape
 
-        e, o = t.embossment_masks_pil(opacity=1.0)
+        e, o = _embossment_masks_pil(t.optical, 1.0)
         assert isinstance(e, PIL.Image.Image)
         assert isinstance(o, PIL.Image.Image)
 

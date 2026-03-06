@@ -40,7 +40,7 @@ def calculate_translation(
         h, w = image_1.shape
         dy = max_y if max_y < h // 2 else max_y - h
         dx = max_x if max_x < w // 2 else max_x - w
-        return int(dy), int(dx)
+        return int(dx), int(dy)
     return 0, 0
 
 

@@ -1,5 +1,5 @@
-from typing import List
 import os
+from typing import List
 
 import numpy as np
 
@@ -70,6 +70,32 @@ passing_unpacked = np.array(
     [flyr.unpack(os.path.join("thermograms", f)) for f in passing]
 )
 
+no_optical = np.array(
+    [
+        "flir_e40_1.jpg",
+        "flir_e50_1.jpg",
+        "flir_e50_2.jpg",
+        "flir_e50_3.jpg",
+        "flir_e30bx_1.jpg",
+        "flir_e40_2.jpg",
+        "flir_e40_3.jpg",
+        "flir_e60_4.jpg",
+        "flir_e60bx_1.jpg",
+        "flir_e60bx_2.jpg",
+        "flir_e60bx_3.jpg",
+        "flir_i5_1.jpg",
+        "flir_i5_2.jpg",
+        "flir_i5_3.jpg",
+        "flir_sc660_1.jpg",
+        "flir_sc660_2.jpg",
+        "flir_thermocam_b400_1.jpg",
+        "flir_thermocam_b400_2.jpg",
+        "flir_thermocam_b400_3.jpg",
+        "flir_vue_pro_640_1.jpg",
+        "dji_xt2_1.jpg",
+        "dji_xt2_2.jpg",
+    ]
+)
 
 failing_metadata: List[str] = []
 

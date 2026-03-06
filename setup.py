@@ -1,8 +1,5 @@
 import os
-from datetime import datetime
 from distutils.core import setup
-
-import setuptools
 
 import version
 
