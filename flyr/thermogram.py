@@ -13,7 +13,7 @@ from PIL import Image, ImageFilter
 import flyr.camera_metadata as cm
 import flyr.image_manipulation as manip
 import flyr.measurement_info as mi
-import flyr.msx_alignment as msx
+import flyr.msx as msx
 import flyr.normalization as norm
 import flyr.palette_info as pal
 import flyr.palettes as palettes
@@ -277,7 +277,7 @@ class FlyrThermogram:
         edge_emphasis: float = 0.0,
         thermal_mask: Optional[MaskArray] = None,
         optical_mask: Optional[MaskArray] = None,
-        msx_correction: bool = True,
+        msx_correction: bool = False,
         **kwargs,
     ) -> Image.Image:
         """Renders the thermogram, but returns a Pillow Image object.
@@ -306,7 +306,7 @@ class FlyrThermogram:
             refers to the region of interest. Its shape must be the same as the
             optical data's.
         msx_correction: bool
-            Default is `True`. Whether to apply MSX correction to images, which
+            Default is `False`. Whether to apply MSX correction to images, which
             corrects alignment between the thermal and optical images when
             overlaying them. Disabling this only uses the metadata registered in
             the image to overlay the two; enabling additionally calculates
@@ -397,7 +397,7 @@ class FlyrThermogram:
         edge_emphasis: float = 0.0,
         thermal_mask: Optional[MaskArray] = None,
         optical_mask: Optional[MaskArray] = None,
-        msx_correction: bool = True,
+        msx_correction: bool = False,
     ) -> Image.Image:
         optical_pil = self.optical_pil
         pip_info = self.pip_info

@@ -1,12 +1,12 @@
-import os
 import math
-
-import PIL
-import flyr
-import pytest
-import numpy as np
+import os
 
 import definitions as defs
+import numpy as np
+import PIL
+import pytest
+
+import flyr
 
 
 @pytest.mark.parametrize("thermogram", defs.passing_unpacked, ids=defs.passing)
@@ -185,9 +185,9 @@ def test_picture_in_picture(t: flyr.FlyrThermogram):
 
         # Not real tests, but at least ensures the code is executed
         mask = np.random.choice([False, True], size=t.kelvin.shape)
-        _ = np.array(t.picture_in_picture_pil(mask=mask, mask_mode="alternative"))
-        pip_class1 = t.picture_in_picture_pil(mask=mask, mask_mode="classical")
-        pip_class2 = t.picture_in_picture_pil(mask=mask)
+        _ = np.array(t.picture_in_picture_pil(thermal_mask=mask, mask_mode="alternative"))
+        pip_class1 = t.picture_in_picture_pil(thermal_mask=mask, mask_mode="classical")
+        pip_class2 = t.picture_in_picture_pil(thermal_mask=mask)
         assert np.all(pip_class1 == pip_class2)
 
 

@@ -1,11 +1,10 @@
 import os
-import setuptools
-
 from datetime import datetime
 from distutils.core import setup
 
-import version
+import setuptools
 
+import version
 
 # Read the contents of README.md
 this_dir = os.path.abspath(os.path.dirname(__file__))
@@ -17,7 +16,7 @@ version_nr = version.get()
 
 setup(
     name="flyr",
-    packages=["flyr", "flyr.palettes"],
+    packages=["flyr", "flyr.palettes", "flyr.msx"],
     version=version_nr,
     license="EUPL v1.2",
     description="Flyr is a library for extracting thermal data from FLIR images written fully in Python, without depending on ExifTool.",
@@ -42,11 +41,11 @@ setup(
         "License :: OSI Approved :: European Union Public Licence 1.2 (EUPL 1.2)",
         "Operating System :: OS Independent",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
         "Topic :: Multimedia :: Graphics",
         "Topic :: Scientific/Engineering",
         "Topic :: Scientific/Engineering :: Physics",

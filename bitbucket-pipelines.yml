@@ -26,8 +26,8 @@ definitions:
           - pre-commit run --all-files
     - parallel: &parallel_ci
         - step:
-            name: Static analysis (Python 3.9)
-            image: python:3.9
+            name: Static analysis (Python 3.10)
+            image: python:3.10
             script: *staticanalysis
             caches:
               - pip
@@ -73,17 +73,23 @@ definitions:
             script: *ci
             caches:
               - pip
+        - step:
+            name: Integration (Python 3.14)
+            image: python:3.14
+            script: *ci
+            caches:
+              - pip
 
 pipelines:
   master:
     - parallel: *parallel_ci
 
   pull-requests:
-    '**':
+    "**":
       - parallel: *parallel_ci
 
   tags:
-    'v*.*.*':
+    "v*.*.*":
       - parallel: *parallel_ci
       - step:
           name: Building package
@@ -99,30 +105,30 @@ pipelines:
           artifacts:
             - dist/**
       - parallel:
-        - step:
-            name: Releasing to PyPI
-            image: python:3.13
-            clone:
-              enabled: false
-            script:
-              - echo "Releasing flyr-${BITBUCKET_TAG//v}"
-              - pip install twine
-              - |
-                twine upload dist/flyr-${BITBUCKET_TAG//v}.tar.gz \
-                  --user $FLYR_CI_PYPI_UN \
-                  --password $FLYR_CI_PYPI_PW \
-                  --non-interactive \
-                  --disable-progress-bar
-        - step:
-            name: Releasing to Bitbucket
-            clone:
-              enabled: false
-            script:
-              - echo "Releasing flyr-${BITBUCKET_TAG//v}"
-              - ls dist/
-              - ls dist/flyr-${BITBUCKET_TAG//v}.tar.gz
-              - |
-                curl -v -s -u "$FLYR_CI_BB_UN:" -X POST \
-                  --header "Authorization: Bearer $FLYR_CI_BB_PW" \
-                  --form files=@"dist/flyr-${BITBUCKET_TAG//v}.tar.gz" \
-                  --url "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_OWNER/$BITBUCKET_REPO_SLUG/downloads"
+          - step:
+              name: Releasing to PyPI
+              image: python:3.13
+              clone:
+                enabled: false
+              script:
+                - echo "Releasing flyr-${BITBUCKET_TAG//v}"
+                - pip install twine
+                - |
+                  twine upload dist/flyr-${BITBUCKET_TAG//v}.tar.gz \
+                    --user $FLYR_CI_PYPI_UN \
+                    --password $FLYR_CI_PYPI_PW \
+                    --non-interactive \
+                    --disable-progress-bar
+          - step:
+              name: Releasing to Bitbucket
+              clone:
+                enabled: false
+              script:
+                - echo "Releasing flyr-${BITBUCKET_TAG//v}"
+                - ls dist/
+                - ls dist/flyr-${BITBUCKET_TAG//v}.tar.gz
+                - |
+                  curl -v -s -u "$FLYR_CI_BB_UN:" -X POST \
+                    --header "Authorization: Bearer $FLYR_CI_BB_PW" \
+                    --form files=@"dist/flyr-${BITBUCKET_TAG//v}.tar.gz" \
+                    --url "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_OWNER/$BITBUCKET_REPO_SLUG/downloads"

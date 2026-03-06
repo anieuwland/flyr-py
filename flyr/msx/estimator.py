@@ -11,7 +11,7 @@ from flyr.dtypes import (
     MaskArray,
     RGBArray,
 )
-from flyr.msx_alignment.algorithms import calculate_translation
+from flyr.msx.algorithms import calculate_translation
 from flyr.picture_in_picture import PictureInPicture
 
 __EPS = 1e-12  # Division by 0 prevention
@@ -53,7 +53,8 @@ def estimate_shift(
         thermal_image, optical_image, pip_info
     )
 
-    cover = ImageOps.cover(Image.fromarray(optical_crop), thermal_crop.shape[1::-1])
+    size = thermal_crop.shape[1], thermal_crop.shape[0]
+    cover = ImageOps.cover(Image.fromarray(optical_crop), size)
     optical_crop = np.array(cover)
 
     thermal_edges, optical_edges = _identify_masks_condition(
@@ -101,7 +102,8 @@ def _identify_masks_condition(
     """
     thermal_mask, optical_mask = masks
     if thermal_mask is not None and optical_mask is not None:
-        cover = ImageOps.cover(Image.fromarray(optical_mask), thermal_mask.shape[1::-1])
+        size = thermal_mask.shape[1], thermal_mask.shape[0]
+        cover = ImageOps.cover(Image.fromarray(optical_mask), size)
         optical_mask = np.array(cover)
     elif thermal_mask is not None and optical_mask is None:
         optical_mask = _build_gradient_edge_maps(optical_image)

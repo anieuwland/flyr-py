@@ -1,7 +1,6 @@
 """Module containing the implementation of image alignment algorithms."""
 
 import numpy as np
-from numpy._core.numeric import intp
 
 from flyr.dtypes import Generic2DArray, MaskArray
 
@@ -36,7 +35,7 @@ def calculate_translation(
     matrix = _filter_non_maximum_peaks(matrix)
     max_y, max_x = _find_maximum_peaks_coords(matrix)
 
-    metric = _calculate_metric(matrix, int(max_x), int(max_y))
+    metric = _calculate_metric(matrix, max_x, max_y)
     if metric > threshold:
         h, w = image_1.shape
         dy = max_y if max_y < h // 2 else max_y - h
@@ -125,7 +124,7 @@ def _filter_non_maximum_peaks(matrix: Generic2DArray) -> Generic2DArray:
     return np.clip(matrix, 0, None)
 
 
-def _find_maximum_peaks_coords(matrix: Generic2DArray) -> tuple[intp, ...]:
+def _find_maximum_peaks_coords(matrix: Generic2DArray) -> tuple[int, int]:
     """Find the coordinates of the maximum peak in the matrix.
 
     Returns
@@ -133,4 +132,5 @@ def _find_maximum_peaks_coords(matrix: Generic2DArray) -> tuple[intp, ...]:
     Generic2DArray
         The coordinates of the maximum peak.
     """
-    return np.unravel_index(np.argmax(matrix), matrix.shape)
+    indices = np.unravel_index(np.argmax(matrix), matrix.shape)
+    return (int(indices[0]), int(indices[1]))
