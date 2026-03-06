@@ -108,7 +108,7 @@ It's also possible to apply a palette only to a specific part of rendered image,
 
 ```python
 mask = thermogram.kelvin > thermogram.kelvin.mean()
-thermogram.render_pil(mask=mask).save("render-masked.png")
+thermogram.render_pil(color_mask=mask).save("render-masked.png")
 ```
 
 ### Edge emphasis for better delineation
@@ -124,7 +124,7 @@ thermogram.render_pil(edge_emphasis=0.0).save("render-no-edge-emphasis.png")
 thermogram.render_pil(edge_emphasis=0.275).save("render-edge-emphasis.png")
 
 mask = thermogram.kelvin > thermogram.kelvin.mean()
-thermogram.render_pil(edge_emphasis=0.275, mask=mask).save("render-edge-emphasis-masked.png")
+thermogram.render_pil(edge_emphasis=0.275, color_mask=mask).save("render-edge-emphasis-masked.png")
 ```
 
 ### Putting the Picture in the Picture
@@ -141,15 +141,15 @@ thermogram.picture_in_picture_pil(render_opacity=0.8).save("pip.png")
 
 ![Example of a masked render pictured in a photograph (Picture-in-Picture)](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_picture_in_picture_mask_example.png)
 
-Like the `render_pil` method, a `mask` parameter can be used to highlight a certain region of the image. There are two modes in which this mask can work: `"classical"` and `"alternative"`. In classical mode, the photograph is highlighted using a thermal mask of the region of interest. In the alternative mode, a thermal mask is applied to a grayscale render of the thermogram layered on top of the optical image.
+Like the `render_pil` method, a `mask` parameter can be used to highlight a certain region of the image. There are two modes in which this mask can work: `"exclude"` and `"grayscale"`. In classical mode, the photograph is highlighted using a thermal mask of the region of interest. In the alternative mode, a thermal mask is applied to a grayscale render of the thermogram layered on top of the optical image.
 
 ```python
 import flyr
 
 thermogram = flyr.unpack('flir_one_pro_1.jpg')
 mask = thermogram.kelvin > thermogram.kelvin.mean()
-thermogram.picture_in_picture_pil(mask=mask, mask_mode="classical").save("pip_classical.png")
-thermogram.picture_in_picture_pil(mask=mask, mask_mode="alternative").save("pip_alternative.png")
+thermogram.picture_in_picture_pil(thermal_mask=mask, mask_mode="exclude").save("pip_exclude.png")
+thermogram.picture_in_picture_pil(thermal_mask=mask, mask_mode="grayscale").save("pip_grayscale.png")
 ```
 
 ### Access embedded measurements
