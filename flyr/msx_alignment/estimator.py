@@ -68,7 +68,7 @@ def estimate_shift(
         msg = "The mask for the optical image must contain at least one object. But, it's empty."
         raise ValueError(msg)
 
-    return calculate_translation(optical_edges, thermal_edges)  # type: ignore
+    return calculate_translation(optical_edges, thermal_edges)
 
 
 def _identify_masks_condition(
@@ -117,7 +117,7 @@ def _identify_masks_condition(
     assert thermal_mask is not None
     assert optical_mask is not None
 
-    return thermal_mask, optical_mask  # type: ignore
+    return thermal_mask, optical_mask
 
 
 def _find_optical_thermal_matched_region(
@@ -162,7 +162,7 @@ def _find_optical_thermal_matched_region(
     return np.array(optical_crop), thermal
 
 
-def _build_gradient_edge_maps(image: Union[GrayArray, RGBArray]) -> GrayArray:
+def _build_gradient_edge_maps(image: Union[GrayArray, RGBArray]) -> MaskArray:
     """Build the gradient edge map of the image using a thresholding method.
 
     An L1 normalization is applied to the gradients to amplify edges.
@@ -174,13 +174,13 @@ def _build_gradient_edge_maps(image: Union[GrayArray, RGBArray]) -> GrayArray:
 
     Returns
     -------
-    GrayArray
+    MaskArray
         The gradient edge map of the image.
     """
     thresholded_edges = _otsu_thresold(image)
     gradients = np.gradient(thresholded_edges.astype(np.float32))
     gradient_magnitude = np.sum(np.abs(gradients), axis=0)
-    return gradient_magnitude.astype(np.uint8)
+    return gradient_magnitude.astype(np.uint8) > 0
 
 
 def _otsu_thresold(image: Union[GrayArray, RGBArray]) -> GrayArray:

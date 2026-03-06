@@ -3,22 +3,22 @@
 import numpy as np
 from numpy._core.numeric import intp
 
-from flyr.dtypes import Generic2DArray, GrayArray
+from flyr.dtypes import Generic2DArray, MaskArray
 
 __EPS: float = 1e-9  # Division by 0 prevention
 
 
 def calculate_translation(
-    image_1: GrayArray, image_2: GrayArray, threshold: int = 8
+    image_1: MaskArray, image_2: MaskArray, threshold: int = 8
 ) -> tuple[int, int]:
     """Calculate the translation between two images using phase correlation. Return
     (dy, dx) translation that aligns `image_2` to `image_1`.
 
     Parameters
     ----------
-    image_1 : GrayArray
+    image_1 : MaskArray
         The first image.
-    image_2 : GrayArray
+    image_2 : MaskArray
         The second image.
     threshold : int, optional
         The minimum Peak to Second Peak Ratio to consider the translation valid, by default 8.
@@ -84,15 +84,15 @@ def _calculate_metric(
 
 
 def _calculate_phase_correlation_matrix(
-    image_1: GrayArray, image_2: GrayArray
+    image_1: MaskArray, image_2: MaskArray
 ) -> Generic2DArray:
     """Calculate the phase correlation matrix between two images.
 
     Parameters
     ----------
-    image_1 : GrayArray
+    image_1 : MaskArray
         The first image.
-    image_2 : GrayArray
+    image_2 : MaskArray
         The second image.
 
     Returns
