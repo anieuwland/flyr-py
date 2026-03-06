@@ -2,12 +2,11 @@ Flyr ChangeLog
 ==============
 
 ## Upcoming
-
+- Fixed the shift between thermal and optical images when MSX were apllied.
 - Exposed the EXIF ImageDescription field in CameraMetadata.
 
 ## 4.0.0 - 2025-05-21
-- Phased out nptyping in favor of numpy's typing module for array annotation.
-  Nothing was functionally changed; only type annotations.
+- Phased out nptyping in favor of numpy's typing module for array annotation. Nothing was functionally changed; only type annotations.
 
 ## 3.4.1 - 2025-07-07
 - Fixed measurement coordinate parsing: any coordinate over 255 was wrong.

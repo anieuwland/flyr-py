@@ -1,23 +1,24 @@
-""" The main public API to the data in a FLIR thermogram and the result of
-     `flyr.unpack()`.
+"""The main public API to the data in a FLIR thermogram and the result of
+`flyr.unpack()`.
 """
 
 import os
 import warnings
+from math import exp, fsum, sqrt
+from typing import Dict, List, Literal, Optional, Tuple, Union
+
 import numpy as np
-
-from math import sqrt, exp, fsum
 from PIL import Image, ImageFilter
-from typing import List, Optional, Dict, Tuple, Union
 
-from flyr.dtypes import Generic2DArray, GrayArray, MaskArray, RGBArray, RawArray
 import flyr.camera_metadata as cm
 import flyr.image_manipulation as manip
 import flyr.measurement_info as mi
+import flyr.msx_alignment as msx
 import flyr.normalization as norm
 import flyr.palette_info as pal
 import flyr.palettes as palettes
 import flyr.picture_in_picture as pip
+from flyr.dtypes import Generic2DArray, GrayArray, MaskArray, RawArray, RGBArray
 
 
 class FlyrThermogram:
@@ -274,10 +275,15 @@ class FlyrThermogram:
     def render_pil(
         self,
         edge_emphasis: float = 0.0,
-        mask: Optional[MaskArray] = None,
+        thermal_mask: Optional[MaskArray] = None,
+        optical_mask: Optional[MaskArray] = None,
+        msx_correction: bool = True,
         **kwargs,
     ) -> Image.Image:
-        """Renders the thermogram, but returns a pillow Image object.
+        """Renders the thermogram, but returns a Pillow Image object.
+
+        Via Pillow, this method can offer additional functionality,
+        such edge edmphasis and MSX correction.
 
         See `render()` for documentation on the parameters and other details.
         The parameters listed below are exclusive for `render_pil()`.
@@ -289,32 +295,60 @@ class FlyrThermogram:
             edges, using the optical image as a base. The value must be between
             `0.0` and `1.0`, where the first means no emphasis. No edge emphasis
             happens in case there is no optical image present.
-        mask: Optional[Array[bool, ..., ...]]
+        thermal_mask: Optional[Array[bool, ..., ...]]
             Default is `None`. The region where the choosen palette will be applied
             and the edge emphasis enhancer. The mask must be a boolean type where
             True refers to the region of interest. Its shape must be the same as
             the thermal data's.
+        optical_mask: Optional[Array[bool, ..., ...]]
+            Default is `None`. The same region highlighted by the `thermal_mask`,
+            but on the optical image. The mask must be a boolean type where True
+            refers to the region of interest. Its shape must be the same as the
+            optical data's.
+        msx_correction: bool
+            Default is `True`. Whether to apply MSX correction to images, which
+            corrects alignment between the thermal and optical images when
+            overlaying them. Disabling this only uses the metadata registered in
+            the image to overlay the two; enabling additionally calculates
+            offsets to overlay them better.
 
         Returns
         -------
         PIL.Image
             A pillow Image of the rendered thermogram.
         """
-        assert mask is None or (
-            isinstance(mask, np.ndarray)
-            and mask.dtype == "bool"
-            and mask.shape == self.kelvin.shape
+        assert thermal_mask is None or (
+            isinstance(thermal_mask, np.ndarray)
+            and thermal_mask.dtype == "bool"
+            and thermal_mask.shape == self.kelvin.shape
         )
 
-        bg_render_pil = fg_render_pil = Image.fromarray(self.render(**kwargs))
-        if mask is not None and np.all(mask) is not True:
+        assert optical_mask is None or (
+            isinstance(optical_mask, np.ndarray)
+            and self.__optical is not None
+            and optical_mask.dtype == "bool"
+            and optical_mask.shape == self.__optical.shape[:2]
+        )
+
+        render = self.render(**kwargs)
+        bg_render_pil = fg_render_pil = Image.fromarray(render)
+        if thermal_mask is not None and not bool(np.all(thermal_mask)):
             kwargs["palette"] = "grayscale"
             bg_render_pil = Image.fromarray(self.render(**kwargs))
-            roi_mask = Image.fromarray(mask).convert("L")
+            roi_mask = Image.fromarray(thermal_mask).convert("L")
             roi_mask = roi_mask.filter(ImageFilter.BoxBlur(2))
             bg_render_pil.paste(fg_render_pil, (0, 0), roi_mask)
 
+        dy, dx = 0, 0
         if self.__optical is not None and self.pip_info and edge_emphasis > 0.0:
+            if msx_correction:
+                dy, dx = msx.estimate_shift(
+                    render[:, :, 0],
+                    self.__optical,
+                    self.pip_info,
+                    (thermal_mask, optical_mask),
+                )
+
             ratio = self.pip_info.real_to_ir
             offset_x = self.pip_info.offset_x
             offset_y = self.pip_info.offset_y
@@ -327,7 +361,8 @@ class FlyrThermogram:
             )
 
             height, width = self.__optical.shape[:2]
-            origin_x, origin_y = width // 2, height // 2
+            origin_x = (width // 2) + dx
+            origin_y = (height // 2) + dy
             origin_x = origin_x - dst_size[0] // 2 + offset_x
             origin_y = origin_y - dst_size[1] // 2 + offset_y
 
@@ -341,22 +376,28 @@ class FlyrThermogram:
             embossment = embossment.crop(thermal_surface).resize(src_size)
             opacity = opacity.crop(thermal_surface).resize(src_size)
 
-            if mask is not None and np.all(mask) is not True:
-                embossment = manip.apply_mask_pil(embossment, mask)
-                opacity = manip.apply_mask_pil(opacity, mask)
+            if thermal_mask is not None and np.all(thermal_mask) is not True:
+                embossment = manip.apply_mask_pil(embossment, thermal_mask)
+                opacity = manip.apply_mask_pil(opacity, thermal_mask)
 
             bg_render_pil = bg_render_pil.convert("RGBA")
             bg_render_pil.paste(embossment, (0, 0), opacity)
-        return bg_render_pil.convert("RGB")
+
+        bg_render_pil = bg_render_pil.convert("RGB")
+        bg_render_pil.info["dy"] = dy
+        bg_render_pil.info["dx"] = dx
+        return bg_render_pil
 
     def picture_in_picture_pil(
         self,
         render: Optional[Image.Image] = None,
         render_opacity: float = 1.0,
         render_crop: bool = True,
+        mask_mode: Literal["classical", "alternative"] = "classical",
         edge_emphasis: float = 0.0,
-        mask: Optional[MaskArray] = None,
-        mask_mode: str = "classical",
+        thermal_mask: Optional[MaskArray] = None,
+        optical_mask: Optional[MaskArray] = None,
+        msx_correction: bool = True,
     ) -> Image.Image:
         optical_pil = self.optical_pil
         pip_info = self.pip_info
@@ -372,20 +413,29 @@ class FlyrThermogram:
 
         # Get the optical and render
         optical_pil = optical_pil.convert("RGBA")
-        render_pil: Image.Image
         if render is None:
-            # Render thermogram if none given, with mask if alternative mask mode
-            mask_ = mask if mask_mode == "alternative" else None
-            render_pil = self.render_pil(edge_emphasis=edge_emphasis, mask=mask_)
+            # Render thermogram if none given
+            render_pil = self.render_pil(
+                edge_emphasis=edge_emphasis,
+                thermal_mask=thermal_mask,
+                optical_mask=optical_mask,
+                msx_correction=msx_correction,
+            )
+            dy, dx = render_pil.info["dy"], render_pil.info["dx"]
 
             # Ensure there is an alpha channel and make transparent if classical mask mode
             render_arr = np.array(render_pil.convert("RGBA"))
             render_arr[:, :, 3] = round(255 * render_opacity)
-            if mask_mode == "classical" and mask is not None and np.any(np.invert(mask)):
-                render_arr[np.invert(mask)] = 0
+            if (
+                mask_mode == "classical"
+                and thermal_mask is not None
+                and np.any(np.invert(thermal_mask))
+            ):
+                render_arr[np.invert(thermal_mask)] = 0
 
             render_pil = Image.fromarray(render_arr)
         else:
+            dy, dx = render.info["dy"], render.info["dx"]
             render_pil = render.convert("RGBA")
 
         # Resize the images according the picture-in-picture metadata
@@ -399,8 +449,8 @@ class FlyrThermogram:
         # Calculate placement and finish
         width, height = optical_pil.size
         origin_x, origin_y = width // 2, height // 2
-        origin_x = origin_x - render_pil.size[0] // 2 + offset_x
-        origin_y = origin_y - render_pil.size[1] // 2 + offset_y
+        origin_x = origin_x - render_pil.size[0] // 2 + offset_x + dx
+        origin_y = origin_y - render_pil.size[1] // 2 + offset_y + dy
 
         optical_pil.paste(render_pil, (origin_x, origin_y), render_pil)
         return optical_pil.convert("RGB")
@@ -664,7 +714,13 @@ class FlyrThermogram:
         raw_atm2_attn = (1 - tau2) / term3 / tau2 * raw_atm2
 
         subtraction = fsum(
-            [raw_atm1_attn, raw_atm2_attn, raw_wind_attn, raw_refl1_attn, raw_refl2_attn]
+            [
+                raw_atm1_attn,
+                raw_atm2_attn,
+                raw_wind_attn,
+                raw_refl1_attn,
+                raw_refl2_attn,
+            ]
         )
 
         raw_obj = thermal.astype(np.float64)

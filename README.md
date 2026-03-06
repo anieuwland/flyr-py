@@ -20,7 +20,6 @@ pip install flyr
 ```
 
 ## Latest changes
-
 These changes appeared in v4.0.0. Also see the CHANGELOG.md for feature history.
 
 - Phased out nptyping in favor of numpy's typing module for array annotation. Nothing was functionally changed; only type annotations.
@@ -31,10 +30,10 @@ Previously, for v3.4.0 and v3.4.1:
 - Fixed measurement coordinate parsing: any coordinate over 255 was wrong.
 
 ## Upcoming features
-
 These are features already implemented and merged into the master branch, but not released yet. Also see the CHANGELOG.md for feature history.
 
 - Exposed the EXIF ImageDescription field in CameraMetadata.
+- Fixed the shift between thermal and optical images when MSX were apllied by implementing an alignment algorithm (Phase Correlation) + Thresholding method (Otsu).
 
 ## Usage and features
 ### Different units
@@ -242,7 +241,6 @@ print(cm.y_resolution)  # (float)
 ```
 
 The `data` and `gps_data` properties may also contain values not accessible via the handy properties mentioned above. The return values are always either the value itself or `None`, in case this EXIF data is not embedded in the file.
-
 
 ## Supported cameras
 Currently this library has been tested with most FLIR camera's and you should be able to simple expect your thermogram to be parsed successfully. Check the thermograms folder for models that have been explicitly tested against.
