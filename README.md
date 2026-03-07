@@ -20,7 +20,7 @@ pip install flyr
 ```
 
 ## Latest changes
-These changes appeared in v5.0.0. Also see the CHANGELOG.md for feature history.
+These changes appeared in v5.0.0 and v5.1.0. Also see the CHANGELOG.md for feature history.
 
 - Exposed the EXIF ImageDescription field in CameraMetadata via `FlyrThermogram.camera_metadata.image_description`.
 - Implemented an MSX correction algorithm to improve thermogram overlay over photos; enable via `FlyrThermogram::render_pil(msx_correction=True)` and `FlyrThermogram::picture_in_picture_pil(msx_correction=True)`. Employs phase correlation and otsu thresholding.

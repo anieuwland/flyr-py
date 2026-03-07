@@ -1,5 +1,6 @@
 import math
 import os
+from typing import Dict, Tuple
 
 import definitions as defs
 import numpy as np
@@ -7,6 +8,7 @@ import PIL
 import pytest
 
 import flyr
+from flyr.dtypes import Temperature
 from flyr.edges import _embossment_masks, _embossment_masks_pil
 
 
@@ -111,7 +113,7 @@ def test_palettes(thermogram: flyr.FlyrThermogram):
 
 @pytest.mark.parametrize("t", defs.passing_unpacked, ids=defs.passing)
 def test_correct_embedded_range(t: flyr.FlyrThermogram):
-    reference = {
+    reference: Dict[str, Tuple[Temperature, float, float, int]] = {
         "flir_c5_1": ("celsius", 19.2, 37.3, 1),
         "flir_e4_1": ("celsius", -9.4, -1.1, 1),
         "flir_e4_2": ("fahrenheit", 65.5, 80.5, 1),
