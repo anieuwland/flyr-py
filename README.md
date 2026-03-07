@@ -34,6 +34,7 @@ These are features already implemented and merged into the master branch, but no
 
 - Exposed the EXIF ImageDescription field in CameraMetadata.
 - Fixed the shift between thermal and optical images when MSX were apllied by implementing an alignment algorithm (Phase Correlation) + Thresholding method (Otsu).
+- Implemented histogram equalized rendering of thermograms, to enhance contrast; this a common way for FLIR thermograms to be rendered
 
 ## Usage and features
 ### Different units
@@ -109,6 +110,14 @@ It's also possible to apply a palette only to a specific part of rendered image,
 ```python
 mask = thermogram.kelvin > thermogram.kelvin.mean()
 thermogram.render_pil(color_mask=mask).save("render-masked.png")
+```
+
+Lastly, both `render` and `render_pil` support rendering using the color histogram equalized. FLIR commonly renders thermograms this way and it can help improving contrast in a render to better so objects. Be aware that this changes the apparant temperature of a pixel, so it is not reliable for analysis, only for improved viewing. For this reason it is disabled by default.
+
+```python
+thermogram.render(histogram_equalized=True)  # Also supported
+thermogram.render_pil(histogram_equalized=False).save("render-original.jpg")
+thermogram.render_pil(histogram_equalized=True).save("render-histogram-equalized.jpg")
 ```
 
 ### Edge emphasis for better delineation

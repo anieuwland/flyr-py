@@ -1,10 +1,10 @@
 from typing import BinaryIO, List, Tuple
-from flyr.dtypes import RGBArray
 
-from PIL import Image
 import numpy as np
+from PIL import Image
 
-from .palettes.embedded import ycc_to_rgb
+from flyr.dtypes import RGBArray
+from flyr.palettes.embedded import ycc_to_rgb
 
 
 class Palette:

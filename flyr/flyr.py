@@ -140,6 +140,13 @@ def main():
     parser.add_argument(
         "--correct-msx", "--msx", action="store_true", default=False, required=False
     )
+    parser.add_argument(
+        "--equalize-histogram",
+        "--eh",
+        action="store_true",
+        default=False,
+        required=False,
+    )
     parser.add_argument("thermogram")
     args = parser.parse_args()
 
@@ -160,7 +167,8 @@ def main():
             warnings.warn(f"{script}: warning: no palette was extracted")
 
         if args.render_dest:
-            thermogram.render_pil().save(args.render_dest)
+            render = thermogram.render_pil(histogram_equalized=args.equalize_histogram)
+            render.save(args.render_dest)
 
         if args.optical_dest and thermogram.optical_pil is not None:
             thermogram.optical_pil.save(args.optical_dest)

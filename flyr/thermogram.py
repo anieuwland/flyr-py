@@ -18,7 +18,13 @@ import flyr.normalization as norm
 import flyr.palette_info as pal
 import flyr.palettes as palettes
 import flyr.picture_in_picture as pip
-from flyr.dtypes import Generic2DArray, MaskArray, RawArray, RGBArray
+from flyr.dtypes import (
+    Generic2DArray,
+    MaskArray,
+    RawArray,
+    RGBArray,
+    Temperature,
+)
 
 
 class FlyrThermogram:
@@ -184,8 +190,10 @@ class FlyrThermogram:
         self,
         min_v: Optional[float] = None,
         max_v: Optional[float] = None,
-        unit: str = "kelvin",
-        palette: Union[str, List[Tuple[int, int, int]]] = "embedded",
+        unit: Temperature = "kelvin",
+        palette: Union[palettes.Palette, palettes.PaletteColors] = "embedded",
+        mode: norm.NormalizationMode = "minmax",
+        histogram_equalized: bool = False,
     ) -> RGBArray:
         """Renders the thermogram to RGB with the given settings.
 
@@ -217,6 +225,16 @@ class FlyrThermogram:
             which are supported in addition to "embedded".
                 Alternatively, a list of 3-tuples can be passed in. Each
             3-tuple has 3 integers corresponding to the RGB components.
+        mode: str, one of "minmax" | "percentiles". "minmax" is default.
+            How to pre-process the data before rendering. Minmax is simply clips
+            the data by a minimal and maximum value; percentiles does so
+            by extracting a certain min/max percentile.
+        histogram_equalized: bool
+            Default is `False`. Enable this to enhance contrast and better see some
+            objects. Be aware that this changes thermal pixels' apparant temperature,
+            so only use for presentation purposes, not analytical ones. Implemented
+            per the white paper 'Histogram equalization', but achieves slightly
+            different results.
 
         Returns
         -------
@@ -238,9 +256,7 @@ class FlyrThermogram:
             palette in ["grayscale", "grayscale-inverted", "embedded"]
             or palette in palettes.palettes
         )
-        if palette == "embedded" and self.palette is None:
-            warnings.warn("No embedded palette detected, using grayscale instead")
-            palette = "grayscale"  # Fallback in case no palette detected
+        assert mode in normalizer.keys()
 
         # In case the min / max values are None, find the right defaults
         emb_min_v, emb_max_v = self.embedded_range(unit)
@@ -254,23 +270,32 @@ class FlyrThermogram:
         elif unit == "fahrenheit":
             min_v = 273.15 + (min_v - 32.0) / 1.8
             max_v = 273.15 + (max_v - 32.0) / 1.8
-        mode = unit if unit == "percentiles" else "minmax"
-        assert mode in normalizer.keys()
 
         # Render
         normalized = normalizer[mode](min_v, max_v, self.kelvin)
-        if palette in ["grayscale", "grayscale-inverted"]:
+        if palette == "grayscale" or palette == "grayscale-inverted":
             # Strategy for grayscale is very different from when using a map
-            rendered = (normalized * 255).astype(np.uint8)
+            num_grays = 256
+            if histogram_equalized:
+                normalized = norm.equalize_histogram(normalized, num_grays)
+
+            rendered = (normalized * (num_grays - 1)).astype(np.uint8)
             outshape = rendered.shape + (3,)
             repeated = np.broadcast_to(rendered[..., None], outshape)
-            repeated = np.clip(repeated, 0, 255)
+            repeated = np.clip(repeated, 0, (num_grays - 1))
             if palette == "grayscale-inverted":
                 repeated = np.invert(repeated)
-            return repeated  # return grayscale
-        elif palette == "embedded" and self.palette is not None:
-            palette = self.palette.rgbs
-        return palettes.map_colors(normalized, palette)  # return with color map
+            return repeated
+        elif palette == "embedded":
+            if self.palette is not None:
+                palette = self.palette.rgbs
+            else:
+                palette = "turbo"
+                warnings.warn(f"No embedded palette detected, using {palette} instead")
+        else:
+            palette = palette
+
+        return palettes.map_colors(normalized, palette, histogram_equalized)
 
     def render_pil(
         self,

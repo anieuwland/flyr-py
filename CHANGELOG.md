@@ -4,6 +4,7 @@ Flyr ChangeLog
 ## Upcoming
 - Fixed the shift between thermal and optical images when MSX were apllied.
 - Exposed the EXIF ImageDescription field in CameraMetadata.
+- Implemented histogram equalized rendering of thermograms, to enhance contrast; this a common way for FLIR thermograms to be rendered
 
 ## 4.0.0 - 2025-05-21
 - Phased out nptyping in favor of numpy's typing module for array annotation. Nothing was functionally changed; only type annotations.

@@ -1,32 +1,57 @@
-""" Module containing the palette definitions flyr supports and the function
-    with which to use it.
+"""Module containing the palette definitions flyr supports and the function
+with which to use it.
 
-    Specifically see the `map_colors` function, which uses any of the palettes
-    defined in the `palettes` dictionary.
+Specifically see the `map_colors` function, which uses any of the palettes
+defined in the `palettes` dictionary.
 """
 
-from typing import List, Dict, Union, Tuple
+from typing import Dict, List, Literal, Tuple, Union
 
 import numpy as np
+
+import flyr.normalization as norm
 from flyr.dtypes import Generic2DArray, RGBArray
+from flyr.palettes.cividis import cividis
+from flyr.palettes.copper import copper
+from flyr.palettes.gist_earth import gist_earth
+from flyr.palettes.gist_rainbow import gist_rainbow
+from flyr.palettes.hot import hot
+from flyr.palettes.inferno import inferno
+from flyr.palettes.jet import jet
+from flyr.palettes.magma import magma
+from flyr.palettes.ocean import ocean
+from flyr.palettes.plasma import plasma
+from flyr.palettes.rainbow import rainbow
+from flyr.palettes.terrain import terrain
+from flyr.palettes.turbo import turbo
+from flyr.palettes.viridis import viridis
 
-from .cividis import cividis
-from .copper import copper
-from .gist_earth import gist_earth
-from .gist_rainbow import gist_rainbow
-from .hot import hot
-from .inferno import inferno
-from .jet import jet
-from .magma import magma
-from .ocean import ocean
-from .plasma import plasma
-from .rainbow import rainbow
-from .terrain import terrain
-from .turbo import turbo
-from .viridis import viridis
+PaletteBuiltIn = Union[
+    Literal["cividis"],
+    Literal["copper"],
+    Literal["gist_earth"],
+    Literal["gist_rainbow"],
+    Literal["hot"],
+    Literal["inferno"],
+    Literal["jet"],
+    Literal["magma"],
+    Literal["ocean"],
+    Literal["plasma"],
+    Literal["rainbow"],
+    Literal["terrain"],
+    Literal["turbo"],
+    Literal["viridis"],
+]
+Palette = Union[
+    PaletteBuiltIn,
+    Literal["embedded"],
+    Literal["grayscale"],
+    Literal["grayscale-inverted"],
+]
 
+PaletteColors = List[Tuple[int, int, int]]
 
-palettes: Dict[str, List[Tuple[int, int, int]]] = {
+palettes: Dict[PaletteBuiltIn, List[Tuple[int, int, int]]] = {
     "cividis": cividis,
     "copper": copper,
     "gist_earth": gist_earth,
@@ -46,7 +71,8 @@ palettes: Dict[str, List[Tuple[int, int, int]]] = {
 
 def map_colors(
     thermal: Generic2DArray[np.float64],
-    palette: Union[str, List[Tuple[int, int, int]]] = "jet",
+    palette: Union[PaletteBuiltIn, PaletteColors] = "jet",
+    histogram_equalized: bool = False,
 ) -> RGBArray:
     """Colors a normalized image array.
 
@@ -68,6 +94,9 @@ def map_colors(
 
     colored = np.zeros(thermal.shape + (3,), dtype=np.uint8)
     num_colors = len(colors)
+    if histogram_equalized:
+        thermal = norm.equalize_histogram(thermal, num_colors)
+
     for idx, color in enumerate(colors):
         lower = idx / num_colors
         upper = (idx + 1) / num_colors
