@@ -25,6 +25,7 @@ These changes appeared in v5.0.0. Also see the CHANGELOG.md for feature history.
 - Exposed the EXIF ImageDescription field in CameraMetadata via `FlyrThermogram.camera_metadata.image_description`.
 - Implemented an MSX correction algorithm to improve thermogram overlay over photos; enable via `FlyrThermogram::render_pil(msx_correction=True)` and `FlyrThermogram::picture_in_picture_pil(msx_correction=True)`. Employs phase correlation and otsu thresholding.
 - Implemented histogram equalized rendering of thermograms, to enhance contrast; this a common way for FLIR thermograms to be rendered. Use via `FlyrThermogram.render(histogram_equalized=True)` and same for `render_pil`.
+- Added getting the temperatures in degrees rankine, roemer, newton, delisle or reaumur just for fun; see `FlyrThermogram` for associated properties.
 
 Previously, for v3.4.0 through v4.0.0:
 

@@ -3,6 +3,9 @@ Flyr ChangeLog
 
 ## Upcoming
 
+## 5.0.1 - 2026-03-07
+- Added getting the temperatures in degrees rankine, roemer, newton, delisle or reaumur just for fun; see `FlyrThermogram` for associated properties.
+
 ## 5.0.0 - 2026-03-07
 - Exposed the EXIF ImageDescription field in CameraMetadata via `FlyrThermogram.camera_metadata.image_description`.
 - Implemented an MSX correction algorithm to improve thermogram overlay over photos; enable via `FlyrThermogram::render_pil(msx_correction=True)` and `FlyrThermogram::picture_in_picture_pil(msx_correction=True)`. Employs phase correlation and otsu thresholding.

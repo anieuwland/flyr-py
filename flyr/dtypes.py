@@ -22,4 +22,4 @@ Generic3DArray = Annotated[npt.NDArray[DType], Literal[3]]
 # Raw value arrays are type uint16 (raw bytes) or int64 (PNG) and have 2 dimensions
 RawArray = Union[Generic2DArray[np.int64], Generic2DArray[np.uint16]]
 
-Temperature = Union[Literal["kelvin"], Literal["celsius"], Literal["fahrenheit"]]
+Temperature = Literal["kelvin", "celsius", "fahrenheit"]

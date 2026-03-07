@@ -129,8 +129,7 @@ class FlyrThermogram:
 
     @property
     def celsius(self) -> Generic2DArray[np.float64]:
-        """A property method that returns the thermogram's temperature in
-        degrees celsius (°C).
+        """Returns the thermogram's temperature in degrees celsius (°C).
 
         Returns
         -------
@@ -141,8 +140,7 @@ class FlyrThermogram:
 
     @property
     def fahrenheit(self) -> Generic2DArray[np.float64]:
-        """A property method that returns the thermogram's temperature in
-        degrees fahrenheit (°F).
+        """Returns the thermogram's temperature in degrees fahrenheit (°F).
 
         Returns
         -------
@@ -150,6 +148,66 @@ class FlyrThermogram:
             A 2D array of numpy float values in fahrenheit. Order is [H, W].
         """
         return self.celsius * 1.8 + 32.00
+
+    @property
+    def reaumur(self) -> Generic2DArray[np.float64]:
+        """Returns the thermogram's temperature in degrees reaumur (°Re), a
+        historical scale preceding Celsius proposed in 1730.
+
+        Returns
+        -------
+        Generic2DArray[np.float64]
+            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        """
+        return self.celsius * 0.8
+
+    @property
+    def rankine(self) -> Generic2DArray[np.float64]:
+        """Returns the thermogram's temperature in degrees rankine (°Ra), a
+        historical scale from 1859 similar to Fahrenheit.
+
+        Returns
+        -------
+        Generic2DArray[np.float64]
+            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        """
+        return self.kelvin * 1.8
+
+    @property
+    def delisle(self) -> Generic2DArray[np.float64]:
+        """Returns the thermogram's temperature in degrees rankine (°D), a
+        historical scale from 1732.
+
+        Returns
+        -------
+        Generic2DArray[np.float64]
+            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        """
+        return (375.15 - self.kelvin) * 1.5
+
+    @property
+    def newton(self) -> Generic2DArray[np.float64]:
+        """Returns the thermogram's temperature in degrees Newton (°N), a
+        historical scale devised in 1701.
+
+        Returns
+        -------
+        Generic2DArray[np.float64]
+            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        """
+        return self.celsius * (33 / 100)
+
+    @property
+    def roemer(self) -> Generic2DArray[np.float64]:
+        """Returns the thermogram's temperature in degrees Rømer (°Rø), a
+        historical scale from 1702.
+
+        Returns
+        -------
+        Generic2DArray[np.float64]
+            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+        """
+        return self.celsius * (21 / 40) + 7.5
 
     @property
     def optical(self) -> Optional[RGBArray]:
@@ -216,7 +274,7 @@ class FlyrThermogram:
             `unit='kelvin'`.
         max_v: float or `None`. Is `None` by default.
             See the `min_v` for details on how it is interpreted.
-        unit: str
+        unit: Temperature
             The unit of the `min_v` and `max_v` parameters, which can be celsius,
             fahrenheit or kelvin. Default is 'kelvin'. Only used when `mode` (see
             below) is 'minmax', thus ignored in the case of 'percentiles'.
@@ -577,7 +635,7 @@ class FlyrThermogram:
             path=self.path,
         )
 
-    def embedded_range(self, unit: str) -> Tuple[float, float]:
+    def embedded_range(self, unit: Temperature) -> Tuple[float, float]:
         range_median = self.__metadata["raw_value_median"]
         range_half = self.__metadata["raw_value_range"] / 2
 
