@@ -15,7 +15,7 @@ exiftool (https://exiftool.org/TagNames/FLIR.html).
 
 # Standard library imports
 import os
-from io import BufferedIOBase
+from io import BufferedIOBase, BytesIO
 from typing import BinaryIO, Callable, Dict, List, Optional, Tuple, TypeVar, Union
 
 # Self imports
@@ -24,7 +24,7 @@ from .embedded_image import parse_embedded_image
 from .measurement_info import Measurement, parse_measurements
 from .palette_info import parse_palette_info
 from .picture_in_picture import parse_pip_info
-from .records import RecordIndex, extract_flir_app1, parse_flir_records
+from .records import RecordIndex, extract_flir_app1, find_fff_frame_offsets, parse_flir_records
 from .thermal import parse_camera_info, parse_raw_data
 from .thermogram import FlyrThermogram
 
@@ -73,6 +73,43 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
         return thermogram
     else:
         raise ValueError("Incorrect input")  # TODO improved error message
+
+
+def unpack_seq(path_or_stream: Union[str, BinaryIO]) -> List[FlyrThermogram]:
+    """Unpacks all frames from a FLIR SEQ thermal video file.
+
+    Parameters
+    ----------
+    path_or_stream : Union[str, BinaryIO]
+        Either a path (string) to a FLIR .seq file, or a byte stream such as
+        a file opened as `open(file_path, "rb")`.
+
+    Returns
+    -------
+    List[FlyrThermogram]
+        One thermogram per frame, in order.
+    """
+    if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
+        with open(path_or_stream, "rb") as f:
+            return unpack_seq(f)
+    elif isinstance(path_or_stream, BufferedIOBase):
+        stream = path_or_stream
+        offsets = find_fff_frame_offsets(stream)
+        stream.seek(0, 2)
+        file_size = stream.tell()
+
+        thermograms: List[FlyrThermogram] = []
+        for i, offset in enumerate(offsets):
+            end = offsets[i + 1] if i + 1 < len(offsets) else file_size
+            stream.seek(offset)
+            frame_stream = BytesIO(stream.read(end - offset))
+            flir_records = parse_flir_records(frame_stream)
+            thermogram = parse_thermogram(frame_stream, flir_records, None)
+            thermograms.append(thermogram)
+
+        return thermograms
+    else:
+        raise ValueError("Incorrect input")
 
 
 def parse_thermogram(

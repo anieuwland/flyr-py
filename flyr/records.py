@@ -1,6 +1,6 @@
 from enum import Enum
 from io import BytesIO
-from typing import BinaryIO, Dict, Optional, Tuple
+from typing import BinaryIO, Dict, List, Optional, Tuple
 
 
 # Constants
@@ -225,3 +225,58 @@ def parse_flir_record_metadata(
     # checksum = int.from_bytes(stream.read(4), "big")
 
     return (entry, record_type, record_offset, record_length)
+
+
+FFF_MAGIC = (b"FFF\x00", b"AFF\x00")
+
+
+def _fff_frame_end(stream: BinaryIO, frame_start: int) -> int:
+    """Return the exclusive end byte offset of one FFF frame in stream."""
+    stream.seek(frame_start + 0x18)
+    record_dir_offset = int.from_bytes(stream.read(4), "big")
+    record_dir_entries_count = int.from_bytes(stream.read(4), "big")
+
+    frame_end = frame_start + record_dir_offset + 32 * record_dir_entries_count
+    stream.seek(frame_start + record_dir_offset)
+    for _ in range(record_dir_entries_count):
+        record_type = int.from_bytes(stream.read(2), "big")
+        stream.seek(10, 1)  # subtype(2) + version(4) + index_id(4)
+        record_offset = int.from_bytes(stream.read(4), "big")
+        record_length = int.from_bytes(stream.read(4), "big")
+        stream.seek(12, 1)  # parent(4) + object_number(4) + checksum(4)
+        if record_type >= 1:
+            frame_end = max(frame_end, frame_start + record_offset + record_length)
+
+    return frame_end
+
+
+def find_fff_frame_offsets(stream: BinaryIO) -> List[int]:
+    """Return the byte offset of each FFF/AFF frame in a SEQ stream.
+
+    Parameters
+    ----------
+    stream: BinaryIO
+        A byte stream of a FLIR SEQ file, seekable.
+
+    Returns
+    -------
+    List[int]
+        Ordered list of frame start offsets.
+    """
+    stream.seek(0, 2)
+    file_size = stream.tell()
+
+    offsets: List[int] = []
+    pos = 0
+    while pos < file_size:
+        stream.seek(pos)
+        magic = stream.read(4)
+        if magic not in FFF_MAGIC:
+            break
+        offsets.append(pos)
+        frame_end = _fff_frame_end(stream, pos)
+        if frame_end <= pos:
+            break
+        pos = frame_end
+
+    return offsets
