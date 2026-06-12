@@ -110,7 +110,7 @@ class FlyrThermogram:
         self.__optical = optical  # Optical (RGB) photo in the thermogram
         self.__thermal = thermal  # Raw thermal data
         self.camera_metadata = metadata_camera
-        self.measurements = measurements
+        self.measurements = list(measurements)
         self.palette = palette
         self.path = path
         self.pip_info = picture_in_picture
