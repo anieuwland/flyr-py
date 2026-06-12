@@ -664,6 +664,8 @@ class FlyrThermogram:
             picture_in_picture=self.pip_info,
             metadata_adjustments=metadata_adjustments,
             path=self.path,
+            metadata_camera=self.camera_metadata,
+            measurements=self.measurements,
         )
 
     def embedded_range(self, unit: Temperature) -> Tuple[float, float]:
