@@ -179,8 +179,7 @@ def parse_flir_records(stream: BinaryIO) -> Dict[int, Tuple[int, int, int, int]]
     # First parse the record metadata
     record_details: Dict[int, Tuple[int, int, int, int]] = {}
     for record_nr in range(record_dir_entries_count):
-        record_dir_stream.seek(0)
-        details = parse_flir_record_metadata(stream, record_nr)
+        details = parse_flir_record_metadata(record_dir_stream, record_nr)
         if details:
             record_details[details[1]] = details
 
