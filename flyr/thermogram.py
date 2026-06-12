@@ -157,7 +157,7 @@ class FlyrThermogram:
         Returns
         -------
         Generic2DArray[np.float64]
-            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+            A 2D array of numpy float values in réaumur. Order is [H, W].
         """
         return self.celsius * 0.8
 
@@ -169,7 +169,7 @@ class FlyrThermogram:
         Returns
         -------
         Generic2DArray[np.float64]
-            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+            A 2D array of numpy float values in rankine. Order is [H, W].
         """
         return self.kelvin * 1.8
 
@@ -181,7 +181,7 @@ class FlyrThermogram:
         Returns
         -------
         Generic2DArray[np.float64]
-            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+            A 2D array of numpy float values in delisle. Order is [H, W].
         """
         return (375.15 - self.kelvin) * 1.5
 
@@ -193,7 +193,7 @@ class FlyrThermogram:
         Returns
         -------
         Generic2DArray[np.float64]
-            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+            A 2D array of numpy float values in newton. Order is [H, W].
         """
         return self.celsius * (33 / 100)
 
@@ -205,7 +205,7 @@ class FlyrThermogram:
         Returns
         -------
         Generic2DArray[np.float64]
-            A 2D array of numpy float values in fahrenheit. Order is [H, W].
+            A 2D array of numpy float values in rømer. Order is [H, W].
         """
         return self.celsius * (21 / 40) + 7.5
 
