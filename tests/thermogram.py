@@ -309,6 +309,13 @@ def test_new_thermogram_creation_metadata():
     # assert t1.metadata is not t2.metadata
 
 
+def test_unpack_pathlib():
+    path = pathlib.Path("thermograms") / defs.passing[0]
+    thermogram = flyr.unpack(path)
+    assert isinstance(thermogram, flyr.FlyrThermogram)
+    assert thermogram.path == str(path)
+
+
 def test_reference_safety():
     file = defs.passing[0]
     thermogram = flyr.unpack(os.path.join("thermograms", file))

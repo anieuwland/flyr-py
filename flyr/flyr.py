@@ -33,21 +33,23 @@ T = TypeVar("T")
 _JPEG_MAGIC = b"\xff\xd8"
 
 
-def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
+def unpack(path_or_stream: Union[str, os.PathLike, BinaryIO]) -> FlyrThermogram:
     """Unpacks the FLIR image, meaning that it will return the thermal data
     embedded in the image.
 
     Parameters
     ----------
-    path_or_stream : Union[str, BinaryIO]
-        Either a path (string) to a FLIR file (.jpg or .fff), or a byte
-        stream such as BytesIO or file opened as `open(file_path, "rb")`.
+    path_or_stream : Union[str, os.PathLike, BinaryIO]
+        Either a path (string or Path) to a FLIR file (.jpg or .fff), or a
+        byte stream such as BytesIO or file opened as `open(file_path, "rb")`.
 
     Returns
     -------
     FlyrThermogram
         When successful, a FlyrThermogram object containing thermogram data.
     """
+    if isinstance(path_or_stream, os.PathLike):
+        path_or_stream = str(path_or_stream)
     if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
         with open(path_or_stream, "rb") as flirh:
             thermogram = unpack(flirh)
@@ -75,20 +77,22 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
         raise ValueError("Incorrect input")  # TODO improved error message
 
 
-def unpack_seq(path_or_stream: Union[str, BinaryIO]) -> List[FlyrThermogram]:
+def unpack_seq(path_or_stream: Union[str, os.PathLike, BinaryIO]) -> List[FlyrThermogram]:
     """Unpacks all frames from a FLIR SEQ thermal video file.
 
     Parameters
     ----------
-    path_or_stream : Union[str, BinaryIO]
-        Either a path (string) to a FLIR .seq file, or a byte stream such as
-        a file opened as `open(file_path, "rb")`.
+    path_or_stream : Union[str, os.PathLike, BinaryIO]
+        Either a path (string or Path) to a FLIR .seq file, or a byte stream
+        such as a file opened as `open(file_path, "rb")`.
 
     Returns
     -------
     List[FlyrThermogram]
         One thermogram per frame, in order.
     """
+    if isinstance(path_or_stream, os.PathLike):
+        path_or_stream = str(path_or_stream)
     if isinstance(path_or_stream, str) and os.path.isfile(path_or_stream):
         with open(path_or_stream, "rb") as f:
             return unpack_seq(f)

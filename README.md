@@ -235,10 +235,11 @@ Call `flyr.unpack` on a filepath to receive a numpy array with the thermal data.
 
 ```python
 import flyr
+from pathlib import Path
 
-# From file path
-flir_path = "thermograms/flir_e5_2.jpg"
-thermogram = flyr.unpack(flir_path)  # From file path
+# From file path (str or pathlib.Path)
+flir_path = Path("thermograms/flir_e5_2.jpg")
+thermogram = flyr.unpack(flir_path)
 ```
 
 ```python
