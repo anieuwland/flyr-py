@@ -743,7 +743,7 @@ class FlyrThermogram:
         water = relative_humidity * exp(
             1.5587
             + 0.06939 * (atmospheric_temperature - 273.15)
-            - 0.00027816 * (atmospheric_temperature - 273.17) ** 2
+            - 0.00027816 * (atmospheric_temperature - 273.15) ** 2
             + 0.00000068455 * (atmospheric_temperature - 273.15) ** 3
         )
 

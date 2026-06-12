@@ -16,7 +16,7 @@ exiftool (https://exiftool.org/TagNames/FLIR.html).
 # Standard library imports
 import os
 from io import BufferedIOBase
-from typing import BinaryIO, Callable, Dict, List, Tuple, TypeVar, Union
+from typing import BinaryIO, Callable, Dict, List, Optional, Tuple, TypeVar, Union
 
 # Self imports
 from .camera_metadata import CameraMetadata
@@ -30,6 +30,8 @@ from .thermogram import FlyrThermogram
 
 T = TypeVar("T")
 
+_JPEG_MAGIC = b"\xff\xd8"
+
 
 def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
     """Unpacks the FLIR image, meaning that it will return the thermal data
@@ -38,8 +40,8 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
     Parameters
     ----------
     path_or_stream : Union[str, BinaryIO]
-        Either a path (string) to a FLIR file, or a byte stream such as
-        BytesIO or file opened as `open(file_path, "rb")`.
+        Either a path (string) to a FLIR file (.jpg or .fff), or a byte
+        stream such as BytesIO or file opened as `open(file_path, "rb")`.
 
     Returns
     -------
@@ -53,11 +55,21 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
         return thermogram
     elif isinstance(path_or_stream, BufferedIOBase):
         stream = path_or_stream
-        flir_app1_stream = extract_flir_app1(stream)
-        flir_records = parse_flir_records(flir_app1_stream)
+        magic = stream.read(2)
         stream.seek(0)
-        thermogram = parse_thermogram(flir_app1_stream, flir_records, stream)
 
+        # Direclty using the stream assumes a Flir File Format (fff) file
+        fff_stream: BinaryIO = stream
+        file_stream: BinaryIO | None = None
+
+        # If it'sa JPEG, extract the FFF from the APP1 section however
+        if magic == _JPEG_MAGIC:
+            fff_stream = extract_flir_app1(stream)
+            stream.seek(0)
+            file_stream = stream
+
+        flir_records = parse_flir_records(fff_stream)
+        thermogram = parse_thermogram(fff_stream, flir_records, file_stream)
         return thermogram
     else:
         raise ValueError("Incorrect input")  # TODO improved error message
@@ -66,7 +78,7 @@ def unpack(path_or_stream: Union[str, BinaryIO]) -> FlyrThermogram:
 def parse_thermogram(
     thermal_stream: BinaryIO,
     records: Dict[int, Tuple[int, int, int, int]],
-    file_stream: BinaryIO,
+    file_stream: Optional[BinaryIO],
 ) -> FlyrThermogram:
     # FIXME Support formats other than subtype == PNG
     # Parse core thermal data: raw values and camera settings
@@ -99,7 +111,7 @@ def parse_thermogram(
         palette=palette_info,
         picture_in_picture=pip_info,
         measurements=measurements,
-        metadata_camera=CameraMetadata(file_stream),
+        metadata_camera=CameraMetadata(file_stream) if file_stream is not None else None,
     )
     return thermogram
 
