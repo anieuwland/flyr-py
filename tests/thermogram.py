@@ -1,6 +1,7 @@
 import math
 import os
-from typing import Dict, Tuple
+import pathlib
+from typing import Dict, Tuple, get_args
 
 import definitions as defs
 import numpy as np
@@ -316,3 +317,18 @@ def test_reference_safety():
     assert thermogram.kelvin is not thermogram.kelvin
     assert thermogram.metadata is not thermogram.metadata
     assert thermogram.optical is not thermogram.optical
+
+
+_TIFF_THERMOGRAM = defs.passing_unpacked[0]
+
+
+@pytest.mark.parametrize("unit", get_args(Temperature))
+def test_save_tiff_units(tmp_path: pathlib.Path, unit: str) -> None:
+    out = tmp_path / f"{unit}.tiff"
+    _TIFF_THERMOGRAM.save_tiff(out, unit=unit)  # type: ignore[arg-type]
+
+    img = PIL.Image.open(out)
+    assert img.mode == "F"
+    saved = np.array(img)
+    expected = getattr(_TIFF_THERMOGRAM, unit).astype(np.float32)
+    np.testing.assert_array_equal(saved, expected)

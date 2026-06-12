@@ -5,13 +5,15 @@
 import os
 import warnings
 from math import exp, fsum, sqrt
-from typing import Dict, List, Literal, Optional, Tuple, Union
+from typing import BinaryIO, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 from PIL import Image, ImageFilter
+from PIL.PngImagePlugin import PngInfo
 
 import flyr.camera_metadata as cm
 import flyr.edges as edg
+import flyr.export as export
 import flyr.measurement_info as mi
 import flyr.msx as msx
 import flyr.normalization as norm
@@ -175,7 +177,7 @@ class FlyrThermogram:
 
     @property
     def delisle(self) -> Generic2DArray[np.float64]:
-        """Returns the thermogram's temperature in degrees rankine (°D), a
+        """Returns the thermogram's temperature in degrees delisle (°D), a
         historical scale from 1732.
 
         Returns
@@ -458,6 +460,23 @@ class FlyrThermogram:
         bg_render_pil.info["dy"] = shift_y
         bg_render_pil.info["dx"] = shift_x
         return bg_render_pil
+
+    def save_tiff(
+        self,
+        dst: Union[str, os.PathLike, BinaryIO],
+        *,
+        unit: Temperature = "kelvin",
+    ) -> None:
+        """Save the thermogram as a single-channel float32 TIFF.
+
+        Parameters
+        ----------
+        dst: str, os.PathLike, or BinaryIO
+            Destination file path or writable binary file handle.
+        unit: Temperature
+            Temperature unit to export. Default is 'kelvin'.
+        """
+        export.save_tiff(self, dst, unit)
 
     def picture_in_picture_pil(
         self,

@@ -51,6 +51,20 @@ thermal = thermogram.celsius  # As celsius
 thermal = thermogram.fahrenheit  # As fahrenheit
 ```
 
+### Export temperature data as float32 TIFF
+Use `save_tiff` to write a single-channel float32 TIFF that preserves the full precision of the thermogram. All temperature units supported flyr are accepted. At the time of writing, those are `'kelvin'`, `'celsius'`, `'fahrenheit'`, `'rankine'`, `'reaumur'`, `'delisle'`, `'newton'`, and `'roemer'`.
+
+```python
+import flyr
+
+flir_path = "thermograms/flir_c5_1.jpg"
+thermogram = flyr.unpack(flir_path)
+
+thermogram.save_tiff("output.tiff")                        # Kelvin (default)
+thermogram.save_tiff("output_celsius.tiff", unit="celsius")
+thermogram.save_tiff("output_fahrenheit.tiff", unit="fahrenheit")
+```
+
 ### Optical data can be read
 ![The optical photo embedded in the FLIR thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_optical.jpg)
 
