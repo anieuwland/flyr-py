@@ -92,14 +92,9 @@ def map_colors(
     elif isinstance(palette, str):
         colors = palettes[palette]
 
-    colored = np.zeros(thermal.shape + (3,), dtype=np.uint8)
     num_colors = len(colors)
     if histogram_equalized:
         thermal = norm.equalize_histogram(thermal, num_colors)
 
-    for idx, color in enumerate(colors):
-        lower = idx / num_colors
-        upper = (idx + 1) / num_colors
-        colored[(lower <= thermal) & (thermal <= upper)] = color
-
-    return colored
+    indices = (thermal * num_colors).clip(0, num_colors - 1).astype(np.int32)
+    return np.array(colors, dtype=np.uint8)[indices]
