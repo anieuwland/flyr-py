@@ -322,6 +322,16 @@ def test_reference_safety():
 _TIFF_THERMOGRAM = defs.passing_unpacked[0]
 
 
+def test_save_png16(tmp_path: pathlib.Path) -> None:
+    out = tmp_path / "output.png"
+    _TIFF_THERMOGRAM.save_png16(out)
+    img = PIL.Image.open(out)
+    assert img.mode == "I;16"
+    saved = np.array(img)
+    expected = (_TIFF_THERMOGRAM.kelvin * 100).clip(0, 65535).astype(np.uint16)
+    np.testing.assert_array_equal(saved, expected)
+
+
 @pytest.mark.parametrize("unit", get_args(Temperature))
 def test_save_tiff_units(tmp_path: pathlib.Path, unit: str) -> None:
     out = tmp_path / f"{unit}.tiff"

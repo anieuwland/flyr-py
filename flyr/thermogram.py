@@ -478,6 +478,18 @@ class FlyrThermogram:
         """
         export.save_tiff(self, dst, unit)
 
+    def save_png16(self, dst: Union[str, os.PathLike, BinaryIO]) -> None:
+        """Save the thermogram as a 16-bit grayscale PNG in centikelvin (K × 100).
+
+        Centikelvin values above 65535 (655.35 K / 382 °C) are clipped.
+
+        Parameters
+        ----------
+        dst: str, os.PathLike, or BinaryIO
+            Destination file path or writable binary file handle.
+        """
+        export.save_png(self, dst)
+
     def picture_in_picture_pil(
         self,
         render: Optional[Image.Image] = None,

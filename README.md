@@ -65,6 +65,16 @@ thermogram.save_tiff("output_celsius.tiff", unit="celsius")
 thermogram.save_tiff("output_fahrenheit.tiff", unit="fahrenheit")
 ```
 
+### Export temperature data as 16-bit PNG in centikelvin
+Use `save_png16` to write a 16-bit grayscale PNG where each pixel value is the temperature in centikelvin (K × 100). Values above 655.35 K (382 °C) are clipped to 65535.
+
+```python
+import flyr
+
+thermogram = flyr.unpack("thermograms/flir_c5_1.jpg")
+thermogram.save_png("output.png")
+```
+
 ### Optical data can be read
 ![The optical photo embedded in the FLIR thermogram](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_optical.jpg)
 
