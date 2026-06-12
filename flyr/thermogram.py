@@ -117,6 +117,16 @@ class FlyrThermogram:
         self.path = path
         self.pip_info = picture_in_picture
 
+    def __repr__(self) -> str:
+        h, w = self.__thermal.shape
+        k = self.kelvin
+        parts = []
+        if self.path is not None:
+            parts.append(repr(os.path.basename(self.path)))
+        parts.append(f"shape={h}×{w}")
+        parts.append(f"kelvin={k.min():.1f}…{k.max():.1f}")
+        return f"FlyrThermogram({', '.join(parts)})"
+
     @property
     def kelvin(self) -> Generic2DArray[np.float64]:
         """A property method that returns the thermogram's temperature in

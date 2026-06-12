@@ -349,3 +349,30 @@ def test_save_tiff_units(tmp_path: pathlib.Path, unit: str) -> None:
     saved = np.array(img)
     expected = getattr(_TIFF_THERMOGRAM, unit).astype(np.float32)
     np.testing.assert_array_equal(saved, expected)
+
+
+def test_repr_with_path():
+    t = _TIFF_THERMOGRAM
+    r = repr(t)
+    assert r.startswith("FlyrThermogram(")
+    assert r.endswith(")")
+    assert t.path is not None
+    assert os.path.basename(t.path) in r
+    assert os.path.dirname(t.path) not in r
+    h, w = t.kelvin.shape
+    assert f"shape={h}×{w}" in r
+    k = t.kelvin
+    assert f"kelvin={k.min():.1f}…{k.max():.1f}" in r
+
+
+def test_repr_without_path():
+    t = flyr.FlyrThermogram(
+        _TIFF_THERMOGRAM.kelvin.astype("uint16"),
+        _TIFF_THERMOGRAM.metadata,
+    )
+    r = repr(t)
+    assert r.startswith("FlyrThermogram(")
+    assert "shape=" in r
+    assert "kelvin=" in r
+    # no quoted filename when path is absent
+    assert "'" not in r
