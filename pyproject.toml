@@ -1,2 +1,7 @@
 [tool.black]
 line-length = 90
+
+[tool.pytest.ini_options]
+filterwarnings = [
+    "ignore:.*Planck inversion.*:UserWarning",
+]

@@ -839,4 +839,19 @@ class FlyrThermogram:
         raw_obj += planck_o
         raw_obj *= planck_r2
         planck_term = planck_r1 / raw_obj + planck_f
-        return planck_b / np.log(planck_term)
+
+        with np.errstate(invalid="ignore", divide="ignore"):
+            result = planck_b / np.log(planck_term)
+
+        invalid = ~np.isfinite(result) | (result <= 0)
+        n_invalid = int(np.sum(invalid))
+        if n_invalid > 0:
+            pct = 100.0 * n_invalid / result.size
+            warnings.warn(
+                f"{n_invalid} pixel(s) ({pct:.1f}%) produced an invalid result in the "
+                "Planck inversion — check your metadata",
+                stacklevel=2,
+            )
+            result[invalid] = np.nan
+
+        return result

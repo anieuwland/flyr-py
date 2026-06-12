@@ -365,6 +365,15 @@ def test_repr_with_path():
     assert f"kelvin={k.min():.1f}…{k.max():.1f}" in r
 
 
+def test_planck_nan_warning():
+    # planck_o far below zero drives raw_obj negative, making planck_term <= 0
+    # and therefore log undefined — all pixels become invalid
+    t = _TIFF_THERMOGRAM.adjust_metadata(planck_o=-1_000_000_000)
+    with pytest.warns(UserWarning, match="Planck inversion"):
+        result = t.kelvin
+    assert np.all(np.isnan(result))
+
+
 def test_repr_without_path():
     t = flyr.FlyrThermogram(
         _TIFF_THERMOGRAM.kelvin.astype("uint16"),
