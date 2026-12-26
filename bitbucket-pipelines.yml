@@ -81,7 +81,7 @@ definitions:
               - pip
 
 pipelines:
-  master:
+  main:
     - parallel: *parallel_ci
 
   pull-requests:

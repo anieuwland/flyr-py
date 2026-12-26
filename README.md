@@ -1,4 +1,4 @@
-This project moved to [tangled](https://tangled.org/arthur.n.ieuw.land/flyr-py), with a mirror on [github](https://github.com/anieuwland/flyr-py).
+This project's home is on [tangled](https://tangled.org/arthur.n.ieuw.land/flyr-py), with a mirror on [github](https://github.com/anieuwland/flyr-py).
 
 # Flyr
 ![A picture of a FLIR thermogram, the embedded optical data and a Flyr render concatenated into one](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_intro.jpg)

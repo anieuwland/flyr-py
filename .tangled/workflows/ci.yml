@@ -1,0 +1,66 @@
+when:
+  - event: push
+    branch: main
+    tag: "v*.*.*"
+  - event: pull_request
+    branch: "**"
+
+engine: nixery
+
+dependencies:
+  github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41:
+    - git-lfs
+    - stdenv.cc.cc.lib
+    - zlib
+
+environment:
+  # PyPI wheels need runtime libraries that Nix does not put in /usr/lib.
+  LD_LIBRARY_PATH: /tangled/home/.nix-profile/lib
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+cache:
+  - key: pip
+    hash: [setup.py, tests/requirements.txt, .tangled/scripts/check.sh]
+    paths: [/tangled/home/.cache/pip]
+  - key: precommit-python312-v1
+    hash: [.pre-commit-config.yaml, .tangled/scripts/check.sh]
+    paths: [/tangled/home/.cache/pre-commit]
+
+# Keep all checks and publication in one workflow: Spindle has no dependencies
+# between workflows, so separate release workflows would race the checks.
+steps:
+  - name: Fetch thermal fixtures (Git LFS)
+    command: |
+      set -euo pipefail
+      git lfs install --local
+      # Knot's DID-based LFS route does not accept Git LFS's added .git suffix.
+      origin=$(git remote get-url origin)
+      git config --local lfs.url "${origin%.git}/info/lfs"
+      # Knot rejects ref.name=HEAD in LFS batches from detached checkouts.
+      GIT_LFS_SKIP_SMUDGE=1 git checkout -B spindle-lfs HEAD
+      GIT_TERMINAL_PROMPT=0 git lfs pull
+      git checkout --detach
+      ls thermograms/
+
+  - name: Static analysis (Python 3.10)
+    command: bash .tangled/scripts/check.sh 3.10 static
+  - name: Static analysis (Python 3.13)
+    command: bash .tangled/scripts/check.sh 3.13 static
+  - name: Pre-commit (Python 3.12)
+    command: bash .tangled/scripts/check.sh 3.12 precommit
+
+  - name: Integration (Python 3.9)
+    command: bash .tangled/scripts/check.sh 3.9 integration
+  - name: Integration (Python 3.10)
+    command: bash .tangled/scripts/check.sh 3.10 integration
+  - name: Integration (Python 3.11)
+    command: bash .tangled/scripts/check.sh 3.11 integration
+  - name: Integration (Python 3.12)
+    command: bash .tangled/scripts/check.sh 3.12 integration
+  - name: Integration (Python 3.13)
+    command: bash .tangled/scripts/check.sh 3.13 integration
+  - name: Integration (Python 3.14)
+    command: bash .tangled/scripts/check.sh 3.14 integration
+
+  - name: Build and publish release (tag pushes only)
+    command: bash .tangled/scripts/release.sh
