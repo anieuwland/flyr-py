@@ -53,9 +53,7 @@ def save_png(
     Image.fromarray(arr).save(dst, format="png")
 
 
-def _unit_to_thermal(
-    t: FlyrThermogram, unit: Temperature
-) -> Generic2DArray[np.float32]:
+def _unit_to_thermal(t: FlyrThermogram, unit: Temperature) -> Generic2DArray[np.float32]:
     if unit == "kelvin":
         data = t.kelvin
     elif unit == "celsius":

@@ -24,7 +24,12 @@ from .embedded_image import parse_embedded_image
 from .measurement_info import Measurement, parse_measurements
 from .palette_info import parse_palette_info
 from .picture_in_picture import parse_pip_info
-from .records import RecordIndex, extract_flir_app1, find_fff_frame_offsets, parse_flir_records
+from .records import (
+    RecordIndex,
+    extract_flir_app1,
+    find_fff_frame_offsets,
+    parse_flir_records,
+)
 from .thermal import parse_camera_info, parse_raw_data
 from .thermogram import FlyrThermogram
 
