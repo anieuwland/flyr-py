@@ -1,7 +1,9 @@
+This project moved to [tangled](https://tangled.org/arthur.n.ieuw.land/flyr-py), with a mirror on [github](https://github.com/anieuwland/flyr-py).
+
 # Flyr
 ![A picture of a FLIR thermogram, the embedded optical data and a Flyr render concatenated into one](https://bitbucket.org/nimmerwoner/flyr/downloads/readme_intro.jpg)
 
-Flyr is a library for extracting thermal data from FLIR images written fully in Python.
+[Flyr](https://tangled.org/arthur.n.ieuw.land/flyr-py) is a library for extracting thermal data from FLIR images written fully in Python.
 
 Other solutions are wrappers around ExifTool to actually do the hard part of extracting the thermal data. Flyr is a reimplementation of the ExifTool's FLIR parser. Practically, this offers the following benefits:
 
